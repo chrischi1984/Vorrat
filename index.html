@@ -24,7 +24,8 @@ button{cursor:pointer}
 svg{display:block}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top) + .6rem) 1rem .6rem}
 header h1{flex:1;font-size:1.35rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.acts{display:flex;gap:.4rem;flex:none}.acts .iconbtn{width:2.4rem;height:2.4rem}.acts .iconbtn svg{width:1.2rem;height:1.2rem}
+.acts{display:flex;gap:.4rem;flex:none}html.fs-l header.home{flex-wrap:wrap}html.fs-l header.home h1{flex-basis:100%}
+.bar{height:.4rem;border-radius:.2rem;background:var(--red);margin-top:.3rem}.tiles{display:flex;gap:.6rem;margin-bottom:.8rem}.tiles>div{flex:1;background:var(--card);border-radius:1rem;padding:.8rem;box-shadow:var(--shadow)}.tiles b{display:block;font-size:1.5rem}.tiles small{color:var(--muted)}.acts .iconbtn{width:2.4rem;height:2.4rem}.acts .iconbtn svg{width:1.2rem;height:1.2rem}
 
 .helpsec{background:var(--card);border-radius:1rem;box-shadow:var(--shadow);margin-bottom:.6rem;overflow:hidden}
 .helpsec summary{list-style:none;cursor:pointer;padding:1rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
@@ -168,6 +169,7 @@ const ICON={
  gear:svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
  mhd:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 12h8M8 15.5h8M8 19h5"/>'),
  refresh:svg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'),
+ stats:svg('<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 6-7"/>'),
  flash:svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
  search:svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
  help:svg('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>'),
@@ -179,7 +181,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.15';
+const APP_VERSION='1.16';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -216,7 +218,7 @@ function normalize(){
  if(!Array.isArray(S.locations)||!S.locations.length)S.locations=defaults().locations;
  if(!Array.isArray(S.stores))S.stores=[];
  if(!Array.isArray(S.items))S.items=[];
- S.cart=S.cart||{};S.extra=S.extra||{};
+ S.cart=S.cart||{};S.extra=S.extra||{};S.log=Array.isArray(S.log)?S.log:[];
  for(const it of S.items){it.prices=it.prices||[];it.batches=it.batches||[];it.linked=(it.linked||[]).filter(x=>x!==it.id&&S.items.some(o=>o.id===x));if(!S.locations.find(l=>l.id===it.locationId))it.locationId=S.locations[0].id;}
 }
 function persist(){if(memMode)return;dbPut('kv','state',JSON.stringify(S)).catch(e=>showToast('Speichern fehlgeschlagen: '+(e&&e.message||e)));}
@@ -244,6 +246,10 @@ const daysBetween=(a,b)=>Math.round((toDate(b)-toDate(a))/864e5);
 function mhdEntries(){const t=today(),out=[];for(const it of S.items)for(const b of it.batches){if(!(b.qty>0)||!b.mhd)continue;const fresh=daysBetween(b.added||t,b.mhd)<=90;const left=daysBetween(t,b.mhd);out.push({it,b,fresh,left,due:left<=(fresh?1:14)});}return out.sort((x,y)=>x.b.mhd<y.b.mhd?-1:x.b.mhd>y.b.mhd?1:0);}
 const dueCount=()=>mhdEntries().filter(e=>e.due).length;
 const leftText=n=>n<-1?`seit ${-n} Tagen abgelaufen`:n===-1?'seit gestern abgelaufen':n===0?'läuft heute ab':n===1?'noch 1 Tag':`noch ${n} Tage`;
+/* Buchungsprotokoll: jede Ein- und Ausbuchung mit Zeitpunkt; 'who' wird später mit Benutzerkonten gefüllt */
+function logAdd(it,type,qty){S.log.push({id:uid(),t:Date.now(),itemId:it.id,name:it.name,menge:it.menge||'',type,qty,who:null});}
+const isoLocal=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmtDT=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr';
 const storeLabel=p=>{const s=storeObj(p.storeId);return s?s.name:(p.storeName||'');};
 function thumbHTML(it,cls){const p=it&&it.photo&&photos[it.photo];return `<div class="${cls||'thumb'}">${p?`<img src="${p}" alt="">`:ICON.box}</div>`;}
 const stepper=(f,val,min,max)=>`<div class="stepper"><button type="button" data-act="step" data-d="-1" aria-label="weniger">−</button><input data-f="${f}" type="number" inputmode="numeric" min="${min==null?0:min}"${max!=null?` max="${max}"`:''} value="${val}"><button type="button" data-act="step" data-d="1" aria-label="mehr">+</button></div>`;
@@ -265,7 +271,7 @@ function render(){
  let v=cur();
  while(stack.length>1&&((v.v==='item'&&!item(v.id))||(v.v==='loc'&&!S.locations.find(l=>l.id===v.id)))){stack.pop();v=cur();}
  let h='';
- switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'form':h=vForm(v);break;}
+ switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'stats':h=vStats(v);break;case 'form':h=vForm(v);break;}
  $('#app').innerHTML=h;
 }
 function header(title,opt){opt=opt||{};return `<header class="top${opt.ver?' home':''}">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}${opt.ver?` <small class="ver">V${APP_VERSION}</small>`:''}</h1>${opt.actions||''}</header>`;}
@@ -273,7 +279,7 @@ function topActions(full){const n=shopping().length,m=dueCount();
  const search=`<button class="iconbtn" data-act="search" aria-label="Suche">${ICON.search}</button>`;
  const cart=`<button class="iconbtn" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`;
  if(!full)return `<div class="acts">${search}</div>`;
- return `<div class="acts">`+search+`<button class="iconbtn" data-act="mhdview" aria-label="MHD-Übersicht">${ICON.mhd}${m?`<span class="badge">${m}</span>`:''}</button>`+`<button class="iconbtn" data-act="settings" aria-label="Einstellungen">${ICON.gear}</button>`+`<button class="iconbtn" data-act="help" aria-label="Anleitung">${ICON.help}</button></div>`;}
+ return `<div class="acts">`+search+`<button class="iconbtn" data-act="mhdview" aria-label="MHD-Übersicht">${ICON.mhd}${m?`<span class="badge">${m}</span>`:''}</button>`+`<button class="iconbtn" data-act="stats" aria-label="Statistik">${ICON.stats}</button>`+`<button class="iconbtn" data-act="settings" aria-label="Einstellungen">${ICON.gear}</button>`+`<button class="iconbtn" data-act="help" aria-label="Anleitung">${ICON.help}</button></div>`;}
 const fabs=cam=>`<div class="fabbar${cam?' four':''}">${cam?`<button class="fab cam" data-act="scan" aria-label="Barcode fotografieren">${ICON.cam}</button>`:''}<button class="fab plus" data-act="plus" aria-label="Einbuchen">${ICON.plus}</button><button class="fab minus" data-act="minus" aria-label="Ausbuchen">${ICON.minus}</button>${cam?(()=>{const n=shopping().length;return `<button class="fab cart" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`;})():''}</div>`;
 
 /* ---------- Screen 1: Lagerorte ---------- */
@@ -313,6 +319,7 @@ function vItem(v){
  ${linkedItems(it).length?`<div class="list">${linkedItems(it).map(o=>`<div class="li"><button class="libtn" data-act="openitem" data-id="${o.id}">${thumbHTML(o,'thumb sm')}<span class="t"><b>${esc(o.name)}</b><small>${esc([o.menge,locName(o.locationId)].filter(Boolean).join(' · '))}</small></span><span class="q">${count(o)}×</span></button><button class="mini" data-act="unlink" data-id="${o.id}" aria-label="Verknüpfung lösen">✕</button></div>`).join('')}</div>`:''}
  <div class="hint" style="margin:0 .3rem .2rem">Der Bestand verknüpfter Artikel zählt hier mit. Erst wenn alles zusammen unter den Mindestbestand fällt, kommt ${esc(it.name)} auf die Einkaufsliste.</div>
  <button class="btn" data-act="link">Artikel verknüpfen</button>
+ <button class="btn" data-act="log">Buchungsverlauf</button>
  <button class="btn" data-act="edititem">Bearbeiten</button>
  <button class="btn" data-act="tolist">${S.extra[it.id]?'Auf der Einkaufsliste ('+S.extra[it.id]+'×)':'Auf die Einkaufsliste setzen'}</button>
  <button class="btn danger" data-act="delitem">Artikel löschen</button>
@@ -358,7 +365,7 @@ function commitBook(d){
  if(!it)it=S.items.find(i=>i.locationId===d.locationId&&i.name.trim().toLowerCase()===name.toLowerCase());
  if(!it){it={id:uid(),name,menge:'',ean:'',locationId:d.locationId,storeId:null,min:null,max:null,photo:null,prices:[],batches:[],created:Date.now()};S.items.push(it);}
  applyMaster(it,d);
- it.batches.push({id:uid(),qty,mhd:d.mhd||null,added:today()});
+ it.batches.push({id:uid(),qty,mhd:d.mhd||null,added:today()});logAdd(it,'in',qty);
  const p=parsePrice(d.price);
  if(p!=null){const st=storeObj(d.storeId);it.prices.push({p,date:today(),storeId:d.storeId||null,storeName:st?st.name:''});}
  delete S.cart[it.id];delete S.extra[it.id];
@@ -390,14 +397,44 @@ function drawSearch(){
  const m=(q?S.items.filter(i=>i.name.toLowerCase().includes(q)||(i.ean||'').includes(q)||(i.menge||'').toLowerCase().includes(q)):S.items.slice()).sort(byName);
  box.innerHTML=m.length?`<div class="list">${m.map(i=>`<button class="li" data-act="openitem" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.menge,locName(i.locationId)].filter(Boolean).join(' · '))}</small></span><span class="q">${count(i)}×</span></button>`).join('')}</div>`:`<div class="empty">${S.items.length?'Nichts gefunden.':'Noch keine Artikel angelegt.'}</div>`;
 }
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.stat;if(!k)return;const v=cur();if(v.v!=='stats')return;v[k]=e.target.value;render();});
 document.addEventListener('input',e=>{if(e.target.id==='sQ'){const v=cur();if(v.v==='search'){v.q=e.target.value;drawSearch();}}});
+/* ---------- Buchungsverlauf ---------- */
+function openLog(id){
+ const it=item(id);const L=S.log.filter(e=>e.itemId===id).sort((a,b)=>b.t-a.t);
+ const sh=openSheet(`<h2>Buchungsverlauf</h2><p class="muted">${esc(it.name)}${it.menge?' · '+esc(it.menge):''}</p>${L.length?`<div class="list">${L.map(e=>`<div class="li"><span class="t"><b>${fmtDT(e.t)}</b><small>${e.type==='in'?'Eingebucht':'Ausgebucht'}${e.who?' · '+esc(e.who):''}</small></span><span class="q" style="color:${e.type==='in'?'var(--green)':'var(--red)'}">${e.type==='in'?'+':'−'}${e.qty}</span></div>`).join('')}</div>`:'<div class="empty">Noch keine Buchungen erfasst.<br>Der Verlauf zählt ab Version 1.16.</div>'}<button class="btn" data-x="close">Schließen</button>`);
+ sh.onclick=e=>{if(e.target.closest('[data-x]'))closeSheet();};
+}
+/* ---------- Statistik ---------- */
+function periodRange(v){const now=new Date(),y=now.getFullYear();
+ switch(v.p){case 'month':return[isoLocal(new Date(y,now.getMonth(),1)),today()];case '30':return[isoLocal(new Date(now.getTime()-29*864e5)),today()];
+  case 'lastyear':return[`${y-1}-01-01`,`${y-1}-12-31`];case 'custom':return[v.from||`${y}-01-01`,v.to||today()];default:return[`${y}-01-01`,today()];}}
+function vStats(v){
+ const [from,to]=periodRange(v);
+ const agg={};let tin=0,tout=0;
+ for(const e of S.log){const d=isoLocal(new Date(e.t));if(d<from||d>to)continue;const k=e.itemId||e.name;const cur=item(e.itemId);
+  const a=agg[k]=agg[k]||{name:cur?cur.name:e.name,menge:cur?cur.menge:e.menge,in:0,out:0,id:cur?e.itemId:null};
+  if(e.type==='in'){a.in+=e.qty;tin+=e.qty;}else{a.out+=e.qty;tout+=e.qty;}}
+ const rows=Object.values(agg).sort((a,b)=>b.out-a.out||b.in-a.in||a.name.localeCompare(b.name,'de'));
+ const maxOut=Math.max(1,...rows.map(r=>r.out));
+ const amt=(q,m)=>{const a=parseAmount(m);return a&&q?' · '+Number(q*a.val).toLocaleString('de-DE',{maximumFractionDigits:2})+' '+a.dim:'';};
+ const chips=[['month','Dieser Monat'],['30','Letzte 30 Tage'],['year','Dieses Jahr'],['lastyear','Letztes Jahr'],['custom','Zeitraum wählen']];
+ const first=S.log.length?Math.min(...S.log.map(e=>e.t)):null;
+ return header('Statistik',{back:true})+`<main>
+ <div class="chips" style="margin-bottom:.8rem">${chips.map(c=>`<button class="chip${v.p===c[0]?' on':''}" data-act="period" data-val="${c[0]}">${c[1]}</button>`).join('')}</div>
+ ${v.p==='custom'?`<div class="two"><label class="f"><span>Von</span><input type="date" data-stat="from" value="${from}"></label><label class="f"><span>Bis</span><input type="date" data-stat="to" value="${to}"></label></div>`:`<p class="muted" style="margin:0 .3rem .8rem">${fmtDate(from)} bis ${fmtDate(to)}</p>`}
+ <div class="tiles"><div><small>Verbraucht</small><b>${tout}</b><small>Stück ausgebucht</small></div><div><small>Eingekauft</small><b>${tin}</b><small>Stück eingebucht</small></div></div>
+ ${rows.length?`<div class="list">${rows.map(r=>`<${r.id?`button class="li" data-act="openitem" data-id="${r.id}"`:'div class="li"'}><span class="t"><b>${esc(r.name)}</b><small>Verbraucht ${r.out}×${amt(r.out,r.menge)} · Eingekauft ${r.in}×${amt(r.in,r.menge)}</small>${r.out?`<div class="bar" style="width:${Math.max(4,Math.round(r.out/maxOut*100))}%"></div>`:''}</span><span class="q">${r.out}×</span></${r.id?'button':'div'}>`).join('')}</div>`:'<div class="empty">In diesem Zeitraum gibt es keine Buchungen.</div>'}
+ <div class="hint" style="margin:.6rem .3rem">${first?'Buchungen werden erfasst seit '+fmtDate(isoLocal(new Date(first)))+'.':'Buchungen werden ab Version 1.16 erfasst.'} Tippe einen Artikel an, um ihn zu öffnen.</div>
+ </main>`;
+}
 /* ---------- Anleitung ---------- */
 function vHelp(){
  const sec=(t,body,open)=>`<details class="helpsec"${open?' open':''}><summary>${t}${ICON.chev}</summary><div class="hb">${body}</div></details>`;
  return header('Anleitung',{back:true})+`<main>
  <p class="muted" style="margin:.2rem .3rem 1rem">Tippe auf ein Thema, um es aufzuklappen.</p>
  ${sec('Die Startseite',`<p>Hier siehst du alle Lagerorte, zum Beispiel Kühlschrank, TK, Kammer und Bad, jeweils mit der Zahl der Artikel. Ein Tipp auf einen Lagerort öffnet seine Artikel.</p>
- <p><b>Oben rechts</b> findest du von links nach rechts:</p><ul><li><b>Lupe:</b> Suche über alle Artikel</li><li><b>Blatt:</b> MHD-Übersicht. Die rote Zahl zeigt, wie viele Artikel bald ablaufen.</li><li><b>Zahnrad:</b> Einstellungen</li><li><b>Fragezeichen:</b> diese Anleitung</li></ul>
+ <p><b>Oben rechts</b> findest du von links nach rechts:</p><ul><li><b>Lupe:</b> Suche über alle Artikel</li><li><b>Blatt:</b> MHD-Übersicht. Die rote Zahl zeigt, wie viele Artikel bald ablaufen.</li><li><b>Diagramm:</b> Statistik über deinen Verbrauch</li><li><b>Zahnrad:</b> Einstellungen</li><li><b>Fragezeichen:</b> diese Anleitung</li></ul>
  <p><b>Unten</b> sind vier runde Buttons: die blaue <b>Kamera</b> zum Einbuchen per Barcode, das grüne <b>Plus</b> zum Einbuchen, das rote <b>Minus</b> zum Ausbuchen und rechts der blaue <b>Einkaufswagen</b> für die Einkaufsliste. Die rote Zahl am Wagen zeigt, wie viele Artikel auf der Liste stehen.</p>
  <p>Ziehst du die Startseite nach unten und lässt los, lädt die App neu. So holst du dir auch neue Versionen.</p>`,true)}
  ${sec('Einbuchen (grünes Plus)',`<ul><li>Tippe auf das grüne Plus und gib ein, was du einbuchst, zum Beispiel „Mais“. Kennt die App den Artikel schon, schlägt sie ihn vor.</li><li>Wähle die Anzahl und den Lagerort. Bist du schon in einem Lagerort, entfällt diese Frage.</li><li>Mit „Weiter“ öffnet sich die Artikelseite. Dort kannst du Preis, MHD, Kaufort, Foto und mehr ergänzen, musst es aber nicht. Mit „Einbuchen“ speicherst du.</li></ul>
@@ -406,10 +443,11 @@ function vHelp(){
  <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
  ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
  ${sec('Ein Lagerort',`<p>Die Artikel erscheinen als Kacheln mit Foto, Name, Menge pro Packung und groß der Anzahl. Blasse Kacheln sind gerade nicht vorrätig. Ein Tipp auf eine Kachel öffnet die Artikelseite. Plus, Minus und Kamera buchen hier direkt in diesen Lagerort.</p>`)}
- ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
+ ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li><b>Buchungsverlauf:</b> zeigt jede Ein- und Ausbuchung dieses Artikels mit Datum und Uhrzeit.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
  ${sec('Die Einkaufsliste',`<ul><li>Die Liste ist nach Läden sortiert. Es erscheinen nur Läden, für die gerade etwas draufsteht. Artikel ohne Laden stehen unter „Sonstiges“.</li><li>Über den Button oben rechts setzt du etwas direkt auf die Liste, auch Artikel, die du noch nicht im Vorrat hast.</li><li><b>Im Laden:</b> Tippe einen Artikel an, wenn er im Wagen liegt. Er wird grün. Ein zweiter Tipp nimmt ihn wieder raus.</li><li><b>Zu Hause:</b> Tippe unten auf „Einkauf einlagern“. Die App geht die grünen Artikel nacheinander durch. Du kannst Preis und MHD ergänzen und mit „Übernehmen“ einbuchen oder einen Artikel überspringen.</li></ul>`)}
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
+ ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Ausgewertet werden alle Buchungen ab Version 1.16.</p>`)}
  ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
  <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
  </main>`;
@@ -711,7 +749,7 @@ function openMinus(ctx){
 function consume(it,n){
  const before=snap();let r=n;
  for(const b of [...it.batches].sort(byMhd)){if(r<=0)break;const t=Math.min(b.qty,r);b.qty-=t;r-=t;}
- it.batches=it.batches.filter(b=>b.qty>0);persist();render();
+ it.batches=it.batches.filter(b=>b.qty>0);logAdd(it,'out',n);persist();render();
  showToast(`${n}× ${it.name} ausgebucht${need(it)>0?' – steht jetzt auf der Einkaufsliste':''}`,()=>restore(before));
 }
 /* ---------- Detail-Sheets ---------- */
@@ -728,7 +766,7 @@ function openBatches(id){
   sh.innerHTML=`<h2>MHD je Einkauf</h2><p class="muted">${esc(it.name)} · beim Ausbuchen wird das früheste MHD zuerst abgezogen</p>${bs.length?`<div class="list">${bs.map(b=>`<div class="li"><span class="q" style="min-width:2.6rem">${b.qty}×</span><input type="date" data-b="${b.id}" value="${esc(b.mhd||'')}" style="flex:1"><button class="mini" data-del="${b.id}" aria-label="Diesen Einkauf ausbuchen">✕</button></div>`).join('')}</div>`:'<div class="empty">Kein Bestand.</div>'}<button class="btn" data-x="close">Fertig</button>`;};
  draw();
  sh.addEventListener('change',e=>{const i=e.target.closest('[data-b]');if(!i)return;const b=it.batches.find(x=>x.id===i.dataset.b);if(b){b.mhd=i.value||null;persist();render();}});
- sh.onclick=e=>{if(e.target.closest('[data-x=close]')){closeSheet();return;}const d=e.target.closest('[data-del]');if(d){const before=snap();it.batches=it.batches.filter(b=>b.id!==d.dataset.del);persist();draw();render();showToast('Einkauf ausgebucht',()=>{restore(before);closeSheet();});}};
+ sh.onclick=e=>{if(e.target.closest('[data-x=close]')){closeSheet();return;}const d=e.target.closest('[data-del]');if(d){const before=snap();const bb=it.batches.find(b=>b.id===d.dataset.del);if(bb)logAdd(it,'out',bb.qty);it.batches=it.batches.filter(b=>b.id!==d.dataset.del);persist();draw();render();showToast('Einkauf ausgebucht',()=>{restore(before);closeSheet();});}};
 }
 function openToList(id){
  const it=item(id),ex=S.extra[id];
@@ -786,6 +824,9 @@ $('#app').addEventListener('click',e=>{
   case 'cart':go({v:'cart'});break;
   case 'search':go({v:'search',q:''});setTimeout(()=>{const i=$('#sQ');if(i)i.focus();},60);break;
   case 'help':go({v:'help'});break;
+  case 'stats':go({v:'stats',p:'year'});break;
+  case 'period':v.p=b.dataset.val;render();break;
+  case 'log':openLog(v.id);break;
   case 'searchscan':scanBarcode(code=>{const c=cur();if(c.v!=='search')return;c.q=code;render();drawSearch();});break;
   case 'mhdview':$('#toast').style.display='none';go({v:'mhd'});break;
   case 'settings':go({v:'settings'});break;
