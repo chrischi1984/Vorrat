@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Vorrat</title>
-<meta name="claude:search" content="Eine Vorrats-App fürs Handy: Lebensmittel und Haushaltsartikel nach Lagerorten wie Kühlschrank, TK, Kammer und Bad erfassen, mit grünem Plus ein- und rotem Minus ausbuchen oder per Foto vom Barcode erkennen lassen. Artikel erscheinen als Foto-Kacheln mit Anzahl, Details zeigen EAN, Preis-Historie, MHD, Kaufort und Mindest-/Höchstbestand. Eine Einkaufsliste nach Läden füllt sich automatisch, Hell- und Dunkelmodus und Sicherung inklusive.">
+<meta name="claude:search" content="Eine Vorrats-App fürs Handy: Lebensmittel und Haushaltsartikel nach Lagerorten wie Kühlschrank, TK, Kammer und Bad erfassen, mit grünem Plus ein- und rotem Minus ausbuchen oder per Kamera den Barcode erkennen lassen. Artikel erscheinen als Foto-Kacheln mit Anzahl, Details zeigen EAN, Preis-Historie, MHD, Kaufort und Mindest-/Höchstbestand. Eine Einkaufsliste nach Läden füllt sich automatisch, Hell- und Dunkelmodus und Sicherung inklusive.">
 
 <style>
 :root{--bg:#d6e8fb;--card:#ffffff;--card2:#eef4fb;--text:#111418;--muted:#5b6675;--line:#c9d8ea;--accent:#1d5fa8;--onaccent:#fff;--green:#1f9d55;--red:#d33a3a;--greenbg:#d3f2df;--shadow:0 1px 3px rgba(20,40,80,.12)}
@@ -118,6 +118,12 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .photoedit .btn{margin-top:0}.photoedit .btn+.btn{margin-top:.5rem}
 .hint{color:var(--muted);font-size:.85rem;margin-top:.4rem}
 .center{text-align:center;margin-top:.8rem}
+#scanner{position:fixed;inset:0;z-index:40;background:#000}
+#scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sframe{position:absolute;left:8%;right:8%;top:36%;height:24%;border:3px solid rgba(255,255,255,.95);border-radius:1rem;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
+.stop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 1.2rem) 1.2rem 1rem;text-align:center;color:#fff}
+.shint{font-size:1.05rem;font-weight:600;line-height:1.4;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.sbar{position:absolute;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.6rem}.sbar .btn{flex:1 1 40%;margin-top:0}
 </style>
 </head>
 <body>
@@ -253,7 +259,7 @@ function readForm(v){document.querySelectorAll('#app [data-f]').forEach(el=>{v.d
 function vForm(v){
  const d=v.d,book=v.mode!=='edit',it=d.itemId?item(d.itemId):null,lp=it&&lastPrice(it);
  const title=v.mode==='edit'?'Artikel bearbeiten':v.mode==='stow'?'Einlagern':'Einbuchen';
- const locSel=`<select data-f="locationId">${S.locations.map(l=>`<option value="${l.id}"${l.id===d.locationId?' selected':''}>${esc(l.name)}</option>`).join('')}</select>`;
+ const locSel=`<select data-f="locationId">${d.locationId?'':'<option value="" selected>– bitte wählen –</option>'}${S.locations.map(l=>`<option value="${l.id}"${l.id===d.locationId?' selected':''}>${esc(l.name)}</option>`).join('')}</select>`;
  const storeSel=`<select data-f="storeId"><option value="">– kein Laden –</option>${S.stores.map(s=>`<option value="${s.id}"${s.id===d.storeId?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`;
  const btns=v.mode==='edit'?`<div class="btnrow"><button class="btn" data-act="cancel">Abbrechen</button><button class="btn primary" data-act="save">Speichern</button></div>`
   :v.mode==='book'?`<div class="btnrow"><button class="btn" data-act="cancel">Abbrechen</button><button class="btn green" data-act="save">Einbuchen</button></div>`
@@ -294,6 +300,7 @@ function commitBook(d){
 }
 function submitForm(v){
  const d=v.d;if(!validate(d))return;
+ if(!d.locationId){showToast('Bitte noch den Lagerort wählen');return;}
  if(v.mode==='edit'){applyMaster(item(d.itemId),d);persist();back();showToast('Gespeichert');return;}
  const it=commitBook(d);if(!it)return;persist();
  if(v.mode==='stow'){stowDone++;advanceStow(v);return;}
@@ -398,7 +405,7 @@ function openAddSheet(mode,ctx,ean){
  sug.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)pick(item(b.dataset.id));});
  sh.querySelectorAll('#pLocs .chip').forEach(c=>c.onclick=()=>{setLoc(c.dataset.l);if(!list&&sel&&sel.locationId!==c.dataset.l)sel=null;});
  sh.querySelectorAll('#pStores .chip').forEach(c=>c.onclick=()=>setStore(store===c.dataset.s?null:c.dataset.s));
- sh.querySelector('#pScan').onclick=()=>scanBarcode(applyEan);
+ sh.querySelector('#pScan').onclick=()=>scanBarcode(code=>{if(list){applyEan(code);return;}const q=Math.max(1,parseInt(sh.querySelector('[data-f=pq]').value,10)||1);closeSheet();handleScan(ctx,code,q);});
  sh.querySelector('#pCancel').onclick=closeSheet;
  sh.querySelector('#pGo').onclick=()=>{
   const name=nm.value.trim();
@@ -419,18 +426,86 @@ function openAddSheet(mode,ctx,ean){
  if(ean)applyEan(ean);
 }
 /* ---------- Barcode ---------- */
+/* Live-Scanner: erkennt den Barcode automatisch, ohne Foto */
+let scanStream=null,scanTimer=null;
+function stopStream(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}}
+function closeScanner(){clearTimeout(scanTimer);stopStream();const o=document.getElementById('scanner');if(o)o.remove();}
+function scanBarcode(cb){
+ closeScanner();
+ const ov=document.createElement('div');ov.id='scanner';
+ ov.innerHTML=`<video playsinline muted autoplay></video><div class="sframe"></div><div class="stop"><div class="shint" id="sHint">Kamera wird gestartet …</div></div><div class="sbar" id="sBar"><button class="btn" data-s="type">Nummer eintippen</button><button class="btn" data-s="close">Abbrechen</button></div>`;
+ document.body.appendChild(ov);
+ const hint=ov.querySelector('#sHint'),video=ov.querySelector('video');
+ let done=false;
+ const alive=()=>!done&&document.getElementById('scanner')===ov;
+ const finish=code=>{if(done)return;done=true;try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}closeScanner();cb(code);};
+ ov.onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;done=true;closeScanner();if(k==='type')manualEan(cb);if(k==='photo')photoScan(cb);};
+ const camFail=()=>{hint.textContent='Die Kamera ist hier nicht verfügbar. Erlaube den Kamerazugriff für Safari, oder fotografiere den Barcode bzw. tippe die Nummer ein.';const bar=ov.querySelector('#sBar');bar.insertAdjacentHTML('afterbegin','<button class="btn green" data-s="photo">Barcode fotografieren</button>');};
+ (async()=>{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail();return;}
+  try{scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});}
+  catch(e){if(alive())camFail();return;}
+  if(!alive()){stopStream();return;}
+  video.srcObject=scanStream;try{await video.play();}catch(e){}
+  hint.textContent='Barcode nah vor die Kamera halten';
+  let detector=null;
+  if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13'))detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128'].filter(x=>f.includes(x))});}catch(e){}}
+  let reader=null,Z=null;
+  if(!detector){try{await loadZXing();}catch(e){if(alive())hint.textContent='Der Barcode-Leser konnte nicht geladen werden.';return;}
+   Z=window.ZXing;const hints=new Map();hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128]);reader=new Z.MultiFormatReader();reader.setHints(hints);}
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  let n=0;
+  const tick=async()=>{
+   if(!alive())return;
+   if(video.readyState>=2&&video.videoWidth){
+    if(detector){try{const r=await detector.detect(video);if(r.length){finish(r[0].rawValue);return;}}catch(e){}}
+    else{
+     const vw=video.videoWidth,vh=video.videoHeight;const cw=Math.round(vw*.9),ch=Math.min(vh,Math.round(cw*.6));
+     const sc=Math.min(1,(n%2?1200:800)/cw);c.width=Math.round(cw*sc);c.height=Math.round(ch*sc);
+     x.drawImage(video,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,c.width,c.height);
+     const Bin=n%3===2?Z.GlobalHistogramBinarizer:Z.HybridBinarizer;n++;
+     try{const t=reader.decode(new Z.BinaryBitmap(new Bin(new Z.HTMLCanvasElementLuminanceSource(c))));finish(t.getText());return;}catch(e){}
+    }
+   }
+   scanTimer=setTimeout(tick,80);
+  };
+  tick();
+ })();
+}
+function manualEan(cb){
+ const sh=openSheet(`<h2>Barcode-Nummer eintippen</h2><p class="muted">Die Ziffern stehen unter dem Strichcode.</p><label class="f"><input id="eanIn" inputmode="numeric" placeholder="z. B. 4006381333931" autocomplete="off"></label><div class="btnrow"><button class="btn" data-x="no">Abbrechen</button><button class="btn primary" data-x="ok">Übernehmen</button></div>`);
+ setTimeout(()=>{const i=sh.querySelector('#eanIn');if(i)i.focus();},60);
+ sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='ok'){const v=sh.querySelector('#eanIn').value.replace(/\D/g,'');if(!v)return;closeSheet();cb(v);}else closeSheet();};
+}
+/* Rückfall: Foto vom Barcode, falls keine Live-Kamera möglich ist */
 const scanInput=document.createElement('input');scanInput.type='file';scanInput.accept='image/*';scanInput.setAttribute('capture','environment');scanInput.id='scanInput';scanInput.style.display='none';document.body.appendChild(scanInput);
-let scanCb=null;
-function scanBarcode(cb){scanCb=cb;scanInput.click();}
+let photoScanCb=null;
+function photoScan(cb){photoScanCb=cb;scanInput.click();}
 scanInput.addEventListener('change',async()=>{
- const f=scanInput.files[0];scanInput.value='';if(!f||!scanCb)return;const cb=scanCb;
+ const f=scanInput.files[0];scanInput.value='';if(!f||!photoScanCb)return;const cb=photoScanCb;
  showToast('Barcode wird gelesen …',null,20000);
  let code=null;try{code=await decodeFile(f);}catch(e){}
  $('#toast').style.display='none';
  if(code){cb(code);return;}
- const sh=openSheet(`<h2>Kein Barcode erkannt</h2><p>Fotografiere den Strichcode möglichst gerade, nah und bei gutem Licht. Oder tippe die Nummer unter dem Strichcode ein.</p><label class="f"><input id="eanIn" inputmode="numeric" placeholder="EAN-Nummer" autocomplete="off"></label><div class="btnrow"><button class="btn" data-x="again">Nochmal fotografieren</button><button class="btn primary" data-x="ok">Übernehmen</button></div><button class="btn" data-x="no">Abbrechen</button>`);
- sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='again'){closeSheet();scanBarcode(cb);}else if(x.dataset.x==='ok'){const v=sh.querySelector('#eanIn').value.replace(/\D/g,'');if(!v)return;closeSheet();cb(v);}else closeSheet();};
+ showToast('Kein Barcode erkannt, bitte die Nummer eintippen');manualEan(cb);
 });
+/* Nach dem Scan direkt zur Artikelseite */
+async function handleScan(ctx,code,qty){
+ const extra=qty?{qty}:{};
+ const hits=S.items.filter(i=>i.ean===code&&(!ctx.locationId||i.locationId===ctx.locationId));
+ if(hits.length===1){go({v:'form',mode:'book',d:draftFrom(hits[0],extra)});return;}
+ if(hits.length>1){
+  const sh=openSheet(`<h2>Welcher Artikel?</h2><p class="muted">Diesen Barcode gibt es in mehreren Lagerorten.</p><div class="list">${hits.map(i=>`<button class="li" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc(locName(i.locationId))} · ${count(i)}× da</small></span></button>`).join('')}</div><button class="btn" data-x="no">Abbrechen</button>`);
+  sh.onclick=e=>{const b=e.target.closest('[data-id]');if(b){closeSheet();go({v:'form',mode:'book',d:draftFrom(item(b.dataset.id),extra)});return;}if(e.target.closest('[data-x]'))closeSheet();};
+  return;
+ }
+ const known=S.items.find(i=>i.ean===code);
+ let base={name:'',menge:'',storeId:'',photo:null};
+ if(known)base={name:known.name,menge:known.menge||'',storeId:known.storeId||'',photo:known.photo||null};
+ else{showToast('Produkt wird gesucht …',null,8000);const info=await lookupProduct(code);$('#toast').style.display='none';if(info)base.name=info.name,base.menge=info.menge||'';}
+ go({v:'form',mode:'book',d:draftFrom(null,Object.assign({ean:code,locationId:ctx.locationId||''},base,extra))});
+ if(!base.name)showToast('Neuer Barcode: bitte einen Namen eingeben');
+}
 let zxLoading=null;
 function loadZXing(){if(window.ZXing)return Promise.resolve();if(!zxLoading)zxLoading=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='zxing.min.js';sc.onload=res;sc.onerror=()=>{zxLoading=null;rej(new Error('lib'));};document.head.appendChild(sc);});return zxLoading;}
 function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const img=new Image();img.onload=()=>res(img);img.onerror=()=>rej(new Error('Bild'));img.src=u;});}
@@ -547,7 +622,7 @@ $('#app').addEventListener('click',e=>{
   case 'openloc':go({v:'loc',id});break;
   case 'openitem':go({v:'item',id});break;
   case 'plus':openAddSheet('book',ctxOf(v));break;
-  case 'scan':{const c=ctxOf(v);scanBarcode(code=>openAddSheet('book',c,code));break;}
+  case 'scan':{const c=ctxOf(v);scanBarcode(code=>handleScan(c,code));break;}
   case 'listadd':openAddSheet('list',{});break;
   case 'scanean':scanBarcode(code=>{if(cur()===v){v.d.ean=code;render();}});break;
   case 'minus':openMinus(ctxOf(v));break;
