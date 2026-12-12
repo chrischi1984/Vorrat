@@ -554,11 +554,18 @@ function openMinus(ctx){
  let q='';const sh=openSheet('');
  const pool=()=>S.items.filter(i=>count(i)>0&&(!ctx.locationId||i.locationId===ctx.locationId)).sort(byName);
  function listView(){
-  sh.innerHTML=`<h2>Ausbuchen${ctx.locationId?' aus „'+esc(locName(ctx.locationId))+'“':''}</h2><label class="f"><input id="mQ" placeholder="Artikel suchen …" value="${esc(q)}" autocomplete="off"></label><div class="list" id="mL"></div><button class="btn" id="mC">Abbrechen</button>`;
+  sh.innerHTML=`<h2>Ausbuchen${ctx.locationId?' aus „'+esc(locName(ctx.locationId))+'“':''}</h2><div class="f"><div class="inrow"><input id="mQ" placeholder="Artikel suchen …" value="${esc(q)}" autocomplete="off"><button class="scanbtn" id="mScan" aria-label="Barcode scannen">${ICON.cam}</button></div><div class="hint">Oder Barcode scannen, dann fragt die App nur noch nach der Anzahl.</div></div><div class="list" id="mL"></div><button class="btn" id="mC">Abbrechen</button>`;
   const inp=sh.querySelector('#mQ'),L=sh.querySelector('#mL');
-  const draw=()=>{const m=pool().filter(i=>i.name.toLowerCase().includes(q.toLowerCase()));L.innerHTML=m.length?m.map(i=>`<button class="li" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc(locName(i.locationId))}${i.menge?' · '+esc(i.menge):''}</small></span><span class="q">${count(i)}×</span></button>`).join(''):`<div class="empty">${pool().length?'Nichts gefunden.':'Hier ist nichts zum Ausbuchen.'}</div>`;};
+  let only=null;
+  const draw=()=>{const m=(only||pool()).filter(i=>i.name.toLowerCase().includes(q.toLowerCase()));L.innerHTML=m.length?m.map(i=>`<button class="li" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc(locName(i.locationId))}${i.menge?' · '+esc(i.menge):''}</small></span><span class="q">${count(i)}×</span></button>`).join(''):`<div class="empty">${pool().length?'Nichts gefunden.':'Hier ist nichts zum Ausbuchen.'}</div>`;};
   draw();inp.oninput=()=>{q=inp.value.trim();draw();};
   L.onclick=e=>{const b=e.target.closest('[data-id]');if(b)qtyView(item(b.dataset.id));};
+  sh.querySelector('#mScan').onclick=()=>scanBarcode(code=>{
+   const hits=pool().filter(i=>i.ean===code);
+   if(hits.length===1){qtyView(hits[0]);return;}
+   if(hits.length>1){only=hits;q='';inp.value='';draw();showToast('Mehrere Treffer, bitte den Lagerort wählen');return;}
+   showToast(S.items.some(i=>i.ean===code)?'Dieser Artikel ist gerade nicht im Bestand':'Kein Artikel mit diesem Barcode bekannt');
+  });
   sh.querySelector('#mC').onclick=closeSheet;
  }
  function qtyView(it){
