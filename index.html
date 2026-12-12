@@ -181,7 +181,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.16';
+const APP_VERSION='1.17';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -341,7 +341,7 @@ function vForm(v){
  <label class="f"><span>Menge (pro Stück)</span><input data-f="menge" value="${esc(d.menge)}" placeholder="z. B. 400 g oder 1 l" autocomplete="off"></label>
  ${book?`<label class="f"><span>Anzahl einbuchen</span>${stepper('qty',d.qty,1)}</label>`:''}
  <div class="f"><span class="lbl">EAN (Barcode-Nummer)</span><div class="inrow"><input data-f="ean" value="${esc(d.ean)}" inputmode="numeric" autocomplete="off"><button class="scanbtn" data-act="scanean" aria-label="Barcode fotografieren">${ICON.cam}</button></div></div>
- ${book?`<div class="two"><label class="f"><span>Preis pro Stück</span><input data-f="price" value="${esc(d.price)}" inputmode="decimal" placeholder="${lp?'zuletzt '+esc(fmtEur(lp.p)):'z. B. 1,29'}"></label><label class="f"><span>MHD</span><input data-f="mhd" type="date" value="${esc(d.mhd)}"></label></div>`:''}
+ ${book?`<div class="two"><label class="f"><span>Preis pro Artikel</span><input data-f="price" value="${esc(d.price)}" inputmode="decimal" placeholder="${lp?'zuletzt '+esc(fmtEur(lp.p)):'z. B. 1,29'}"></label><label class="f"><span>MHD</span><input data-f="mhd" type="date" value="${esc(d.mhd)}"></label></div>`:''}
  <label class="f"><span>Kaufort</span>${storeSel}</label>
  <label class="f"><span>Lagerort</span>${locSel}</label>
  <div class="f"><span class="lbl">Foto</span><div class="photoedit">${thumbHTML({photo:d.photo})}<div style="flex:1"><button class="btn" data-act="pickphoto">${d.photo?'Foto ändern':'Foto aufnehmen'}</button>${d.photo?'<button class="btn danger" data-act="rmphoto">Foto entfernen</button>':''}</div></div></div>
