@@ -24,6 +24,13 @@ button{cursor:pointer}
 svg{display:block}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top) + .6rem) 1rem .6rem}
 header h1{flex:1;font-size:1.35rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acts{display:flex;gap:.4rem;flex:none}.acts .iconbtn{width:2.4rem;height:2.4rem}.acts .iconbtn svg{width:1.2rem;height:1.2rem}
+
+.helpsec{background:var(--card);border-radius:1rem;box-shadow:var(--shadow);margin-bottom:.6rem;overflow:hidden}
+.helpsec summary{list-style:none;cursor:pointer;padding:1rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.helpsec summary::-webkit-details-marker{display:none}.helpsec summary svg{width:1.1rem;height:1.1rem;color:var(--muted);transition:transform .2s}
+.helpsec[open] summary svg{transform:rotate(90deg)}
+.helpsec .hb{padding:0 1rem 1rem;line-height:1.5}.helpsec .hb p{margin:.3rem 0 .6rem}.helpsec .hb ul{margin:.2rem 0 .6rem;padding-left:1.2rem}.helpsec .hb li{margin:.25rem 0}
 header h1 .ver{font-size:.7rem;font-weight:600;color:var(--muted);vertical-align:middle}
 .iconbtn{border:0;background:var(--card);color:var(--text);width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;box-shadow:var(--shadow);position:relative;flex:none;padding:0}
 .iconbtn svg{width:1.3rem;height:1.3rem}
@@ -34,10 +41,11 @@ main{padding:.25rem 1rem calc(7rem + env(safe-area-inset-bottom));max-width:640p
 .loc .c{color:var(--muted);font-size:.85rem;margin-right:.4rem}
 .loc svg{width:1.2rem;height:1.2rem;color:var(--muted)}
 .fabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:2.4rem;padding:.8rem 0 calc(.9rem + env(safe-area-inset-bottom));pointer-events:none;z-index:6}
-.fab{pointer-events:auto;width:4rem;height:4rem;border-radius:50%;border:0;color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.28);padding:0}
+.fab{position:relative;pointer-events:auto;width:min(4rem,20vw);height:min(4rem,20vw);border-radius:50%;border:0;color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.28);padding:0}
 .fab svg{width:1.9rem;height:1.9rem}
 .fab.plus{background:var(--green)}.fab.minus{background:var(--red)}.fab.cam{background:var(--accent);color:var(--onaccent)}
-.fabbar.three{gap:1.6rem}
+.fabbar.three{gap:1.6rem}.fabbar.four{gap:min(1.2rem,3.5vw)}
+.fab.cart{background:var(--accent);color:var(--onaccent)}.fab .badge{top:-.1rem;right:-.1rem;min-width:1.4rem;height:1.4rem;font-size:.8rem;border-radius:.7rem}
 .inrow{display:flex;gap:.5rem;align-items:center}.inrow input{flex:1;min-width:0}
 .scanbtn{width:2.9rem;height:2.9rem;border-radius:50%;border:0;background:var(--accent);color:var(--onaccent);display:grid;place-items:center;flex:none;padding:0}.scanbtn svg{width:1.3rem;height:1.3rem}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}
@@ -110,7 +118,7 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .seg{display:flex;background:var(--card2);border-radius:.7rem;padding:.2rem;gap:.2rem}
 .seg button{flex:1;border:0;background:none;color:var(--text);font:inherit;padding:.6rem .3rem;border-radius:.55rem}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:700}
-#toast{position:fixed;left:1rem;right:1rem;bottom:calc(6rem + env(safe-area-inset-bottom));z-index:30;display:none}
+#toast{position:fixed;left:1rem;right:1rem;bottom:calc(6rem + env(safe-area-inset-bottom));z-index:50;display:none}
 .toast{background:#1d2633;color:#fff;border-radius:.8rem;padding:.85rem 1rem;display:flex;align-items:center;gap:1rem;max-width:520px;margin:0 auto;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .toast button{color:#9cc8ff;background:none;border:0;font:inherit;font-weight:700;padding:0}
 .empty{text-align:center;color:var(--muted);padding:2rem 1rem;line-height:1.5}
@@ -130,7 +138,9 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .sframe{position:absolute;left:8%;right:8%;top:36%;height:24%;border:3px solid rgba(255,255,255,.95);border-radius:1rem;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
 .stop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 1.2rem) 1.2rem 1rem;text-align:center;color:#fff}
 .shint{font-size:1.05rem;font-weight:600;line-height:1.4;text-shadow:0 1px 3px rgba(0,0,0,.7)}
-.sbar{position:absolute;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:.6rem}.sbar .btn{flex:1 1 40%;margin-top:0}
+.sbar{position:absolute;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}.sbar .btn{flex:1 1 30%;margin-top:0;white-space:nowrap;font-size:.88rem;padding:.9rem .4rem}
+.sbar .torch{flex:0 0 3.6rem;height:3.9rem;border:0;border-radius:.9rem;background:var(--card);color:var(--text);display:grid;place-items:center;padding:0;box-shadow:var(--shadow)}
+.sbar .torch svg{width:1.6rem;height:1.6rem}.sbar .torch.on{background:#ffd43b;color:#1a1a1a}.sbar .torch:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -154,6 +164,9 @@ const ICON={
  gear:svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
  mhd:svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 12h8M8 15.5h8M8 19h5"/>'),
  refresh:svg('<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'),
+ flash:svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
+ search:svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+ help:svg('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/>'),
  cam:svg('<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>'),
  listadd:svg('<path d="M2.5 8v12a2 2 0 0 0 2 2h10"/><path d="M5.5 5v12a2 2 0 0 0 2 2h10"/><rect x="8.5" y="2" width="13" height="15" rx="2"/><path d="M15 6v7M11.5 9.5h7" stroke-width="2.4"/>'),
  box:svg('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>')
@@ -162,7 +175,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.11';
+const APP_VERSION='1.14';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -248,16 +261,20 @@ function render(){
  let v=cur();
  while(stack.length>1&&((v.v==='item'&&!item(v.id))||(v.v==='loc'&&!S.locations.find(l=>l.id===v.id)))){stack.pop();v=cur();}
  let h='';
- switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'form':h=vForm(v);break;}
+ switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'form':h=vForm(v);break;}
  $('#app').innerHTML=h;
 }
-function header(title,opt){opt=opt||{};return `<header class="top">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}${opt.ver?` <small class="ver">V${APP_VERSION}</small>`:''}</h1>${opt.actions||''}</header>`;}
-function topActions(){const n=shopping().length,m=dueCount();return `<button class="iconbtn" data-act="mhdview" aria-label="MHD-Übersicht">${ICON.mhd}${m?`<span class="badge">${m}</span>`:''}</button>`+`<button class="iconbtn" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`+`<button class="iconbtn" data-act="settings" aria-label="Einstellungen">${ICON.gear}</button>`;}
-const fabs=cam=>`<div class="fabbar${cam?' three':''}">${cam?`<button class="fab cam" data-act="scan" aria-label="Barcode fotografieren">${ICON.cam}</button>`:''}<button class="fab plus" data-act="plus" aria-label="Einbuchen">${ICON.plus}</button><button class="fab minus" data-act="minus" aria-label="Ausbuchen">${ICON.minus}</button></div>`;
+function header(title,opt){opt=opt||{};return `<header class="top${opt.ver?' home':''}">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}${opt.ver?` <small class="ver">V${APP_VERSION}</small>`:''}</h1>${opt.actions||''}</header>`;}
+function topActions(full){const n=shopping().length,m=dueCount();
+ const search=`<button class="iconbtn" data-act="search" aria-label="Suche">${ICON.search}</button>`;
+ const cart=`<button class="iconbtn" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`;
+ if(!full)return `<div class="acts">${search}</div>`;
+ return `<div class="acts">`+search+`<button class="iconbtn" data-act="mhdview" aria-label="MHD-Übersicht">${ICON.mhd}${m?`<span class="badge">${m}</span>`:''}</button>`+`<button class="iconbtn" data-act="settings" aria-label="Einstellungen">${ICON.gear}</button>`+`<button class="iconbtn" data-act="help" aria-label="Anleitung">${ICON.help}</button></div>`;}
+const fabs=cam=>`<div class="fabbar${cam?' four':''}">${cam?`<button class="fab cam" data-act="scan" aria-label="Barcode fotografieren">${ICON.cam}</button>`:''}<button class="fab plus" data-act="plus" aria-label="Einbuchen">${ICON.plus}</button><button class="fab minus" data-act="minus" aria-label="Ausbuchen">${ICON.minus}</button>${cam?(()=>{const n=shopping().length;return `<button class="fab cart" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`;})():''}</div>`;
 
 /* ---------- Screen 1: Lagerorte ---------- */
 function vHome(){
- return header('Vorrat',{actions:topActions(),ver:true})+`<main>${S.locations.map(l=>{const n=S.items.filter(i=>i.locationId===l.id).length;return `<button class="loc" data-act="openloc" data-id="${l.id}"><span class="n">${esc(l.name)}</span><span class="c">${n} Artikel</span>${ICON.chev}</button>`;}).join('')}
+ return header('Vorrat',{actions:topActions(true),ver:true})+`<main>${S.locations.map(l=>{const n=S.items.filter(i=>i.locationId===l.id).length;return `<button class="loc" data-act="openloc" data-id="${l.id}"><span class="n">${esc(l.name)}</span><span class="c">${n} Artikel</span>${ICON.chev}</button>`;}).join('')}
  ${memMode?'<p class="empty">Achtung: Der Speicher ist hier nicht verfügbar. Daten gehen beim Schließen verloren.</p>':''}</main>`+fabs(true);
 }
 /* ---------- Screen 2: Artikel im Lagerort ---------- */
@@ -358,6 +375,41 @@ function submitForm(v){
  stack.pop();render();showToast(`${parseInt(d.qty,10)}× ${it.name} eingebucht`);
 }
 
+/* ---------- Suche ---------- */
+function vSearch(v){
+ setTimeout(drawSearch,0);
+ return header('Suche',{back:true})+`<main><div class="f"><div class="inrow"><input id="sQ" placeholder="Name, Menge oder Barcode …" value="${esc(v.q||'')}" autocomplete="off"><button class="scanbtn" data-act="searchscan" aria-label="Barcode scannen">${ICON.cam}</button></div></div><div id="sRes"></div></main>`;
+}
+function drawSearch(){
+ const v=cur();if(v.v!=='search')return;const box=$('#sRes');if(!box)return;
+ const q=(v.q||'').trim().toLowerCase();
+ const m=(q?S.items.filter(i=>i.name.toLowerCase().includes(q)||(i.ean||'').includes(q)||(i.menge||'').toLowerCase().includes(q)):S.items.slice()).sort(byName);
+ box.innerHTML=m.length?`<div class="list">${m.map(i=>`<button class="li" data-act="openitem" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.menge,locName(i.locationId)].filter(Boolean).join(' · '))}</small></span><span class="q">${count(i)}×</span></button>`).join('')}</div>`:`<div class="empty">${S.items.length?'Nichts gefunden.':'Noch keine Artikel angelegt.'}</div>`;
+}
+document.addEventListener('input',e=>{if(e.target.id==='sQ'){const v=cur();if(v.v==='search'){v.q=e.target.value;drawSearch();}}});
+/* ---------- Anleitung ---------- */
+function vHelp(){
+ const sec=(t,body,open)=>`<details class="helpsec"${open?' open':''}><summary>${t}${ICON.chev}</summary><div class="hb">${body}</div></details>`;
+ return header('Anleitung',{back:true})+`<main>
+ <p class="muted" style="margin:.2rem .3rem 1rem">Tippe auf ein Thema, um es aufzuklappen.</p>
+ ${sec('Die Startseite',`<p>Hier siehst du alle Lagerorte, zum Beispiel Kühlschrank, TK, Kammer und Bad, jeweils mit der Zahl der Artikel. Ein Tipp auf einen Lagerort öffnet seine Artikel.</p>
+ <p><b>Oben rechts</b> findest du von links nach rechts:</p><ul><li><b>Lupe:</b> Suche über alle Artikel</li><li><b>Blatt:</b> MHD-Übersicht. Die rote Zahl zeigt, wie viele Artikel bald ablaufen.</li><li><b>Zahnrad:</b> Einstellungen</li><li><b>Fragezeichen:</b> diese Anleitung</li></ul>
+ <p><b>Unten</b> sind vier runde Buttons: die blaue <b>Kamera</b> zum Einbuchen per Barcode, das grüne <b>Plus</b> zum Einbuchen, das rote <b>Minus</b> zum Ausbuchen und rechts der blaue <b>Einkaufswagen</b> für die Einkaufsliste. Die rote Zahl am Wagen zeigt, wie viele Artikel auf der Liste stehen.</p>
+ <p>Ziehst du die Startseite nach unten und lässt los, lädt die App neu. So holst du dir auch neue Versionen.</p>`,true)}
+ ${sec('Einbuchen (grünes Plus)',`<ul><li>Tippe auf das grüne Plus und gib ein, was du einbuchst, zum Beispiel „Mais“. Kennt die App den Artikel schon, schlägt sie ihn vor.</li><li>Wähle die Anzahl und den Lagerort. Bist du schon in einem Lagerort, entfällt diese Frage.</li><li>Mit „Weiter“ öffnet sich die Artikelseite. Dort kannst du Preis, MHD, Kaufort, Foto und mehr ergänzen, musst es aber nicht. Mit „Einbuchen“ speicherst du.</li></ul>
+ <p>Legst du einen neuen Artikel ohne Mindest- oder Höchstbestand an, weist die App dich darauf hin, dass er dann nicht automatisch auf die Einkaufsliste kommt.</p>`)}
+ ${sec('Einbuchen per Barcode (blaue Kamera)',`<ul><li>Tippe auf die blaue Kamera und halte den Strichcode nah vor die Kamera. Die App erkennt ihn von selbst.</li><li><b>Bekannter Artikel:</b> Die Artikelseite öffnet sich fertig ausgefüllt. Du trägst nur noch Anzahl und MHD ein.</li><li><b>Neuer Barcode:</b> Die Nummer steht schon drin. Gib den Namen ein und wähle den Lagerort. Ab dann merkt sich die App den Artikel unter diesem Barcode.</li><li>Ist es zu dunkel, schaltest du mit dem <b>Blitz-Button</b> unten in der Mitte die Lampe des iPhones ein und aus.</li><li>Klappt das Scannen nicht, kannst du die Nummer unter dem Strichcode auch eintippen.</li></ul>
+ <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
+ ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
+ ${sec('Ein Lagerort',`<p>Die Artikel erscheinen als Kacheln mit Foto, Name, Menge pro Packung und groß der Anzahl. Blasse Kacheln sind gerade nicht vorrätig. Ein Tipp auf eine Kachel öffnet die Artikelseite. Plus, Minus und Kamera buchen hier direkt in diesen Lagerort.</p>`)}
+ ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
+ ${sec('Die Einkaufsliste',`<ul><li>Die Liste ist nach Läden sortiert. Es erscheinen nur Läden, für die gerade etwas draufsteht. Artikel ohne Laden stehen unter „Sonstiges“.</li><li>Über den Button oben rechts setzt du etwas direkt auf die Liste, auch Artikel, die du noch nicht im Vorrat hast.</li><li><b>Im Laden:</b> Tippe einen Artikel an, wenn er im Wagen liegt. Er wird grün. Ein zweiter Tipp nimmt ihn wieder raus.</li><li><b>Zu Hause:</b> Tippe unten auf „Einkauf einlagern“. Die App geht die grünen Artikel nacheinander durch. Du kannst Preis und MHD ergänzen und mit „Übernehmen“ einbuchen oder einen Artikel überspringen.</li></ul>`)}
+ ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
+ ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
+ ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
+ <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
+ </main>`;
+}
 /* ---------- MHD-Übersicht ---------- */
 function vMhd(){
  const all=mhdEntries();
@@ -499,7 +551,9 @@ function openAddSheet(mode,ctx,ean){
 let scanStream=null,scanTimer=null;
 function stopStream(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}}
 let idleTimer=null;
-function closeScanner(){clearTimeout(scanTimer);const o=document.getElementById('scanner');if(o){const vd=o.querySelector('video');if(vd)vd.srcObject=null;o.remove();}clearTimeout(idleTimer);if(scanStream)idleTimer=setTimeout(stopStream,120000);}
+let torchOn=false;
+function setTorch(on){const t=scanStream&&scanStream.getVideoTracks()[0];if(!t)return Promise.resolve(false);return t.applyConstraints({advanced:[{torch:on}]}).then(()=>{torchOn=on;return true;}).catch(()=>false);}
+function closeScanner(){clearTimeout(scanTimer);if(torchOn)setTorch(false);const o=document.getElementById('scanner');if(o){const vd=o.querySelector('video');if(vd)vd.srcObject=null;o.remove();}clearTimeout(idleTimer);if(scanStream)idleTimer=setTimeout(stopStream,120000);}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(idleTimer);closeScanner();stopStream();}});
 const streamLive=()=>scanStream&&scanStream.getVideoTracks().some(t=>t.readyState==='live');
 /* Barcode lesen: Live-Kamera erkennt den Code automatisch. Die Kamera bleibt nach einem Scan 2 Minuten bereit,
@@ -508,7 +562,7 @@ function scanBarcode(cb){liveScan(cb);}
 function liveScan(cb){
  closeScanner();
  const ov=document.createElement('div');ov.id='scanner';
- ov.innerHTML=`<video playsinline muted autoplay></video><div class="sframe"></div><div class="stop"><div class="shint" id="sHint">Kamera wird gestartet …</div></div><div class="sbar" id="sBar"><button class="btn" data-s="type">Nummer eintippen</button><button class="btn" data-s="close">Abbrechen</button></div>`;
+ ov.innerHTML=`<video playsinline muted autoplay></video><div class="sframe"></div><div class="stop"><div class="shint" id="sHint">Kamera wird gestartet …</div></div><div class="sbar" id="sBar"><button class="btn" data-s="type">Nummer eintippen</button><button class="torch" id="sTorch" aria-label="Lampe ein/aus" disabled>${ICON.flash}</button><button class="btn" data-s="close">Abbrechen</button></div>`;
  document.body.appendChild(ov);
  const hint=ov.querySelector('#sHint'),video=ov.querySelector('video');
  let done=false;
@@ -524,6 +578,10 @@ function liveScan(cb){
   if(!alive())return;
   video.srcObject=scanStream;try{await video.play();}catch(e){}
   hint.textContent='Barcode nah vor die Kamera halten';
+  const tb=ov.querySelector('#sTorch');tb.disabled=false;tb.classList.toggle('on',torchOn);
+  tb.onclick=async e=>{e.stopPropagation();const tr=scanStream&&scanStream.getVideoTracks()[0];let caps={};try{caps=tr.getCapabilities?tr.getCapabilities():{};}catch(x){}
+   if(!('torch' in caps)){showToast('Die Lampe lässt sich auf diesem Gerät aus der App heraus nicht einschalten');return;}
+   const ok=await setTorch(!torchOn);if(!ok){showToast('Die Lampe ließ sich nicht schalten');return;}tb.classList.toggle('on',torchOn);};
   let detector=null;
   if('BarcodeDetector' in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13'))detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128'].filter(x=>f.includes(x))});}catch(e){}}
   let reader=null,Z=null;
@@ -711,6 +769,9 @@ $('#app').addEventListener('click',e=>{
  switch(a){
   case 'back':back();break;
   case 'cart':go({v:'cart'});break;
+  case 'search':go({v:'search',q:''});setTimeout(()=>{const i=$('#sQ');if(i)i.focus();},60);break;
+  case 'help':go({v:'help'});break;
+  case 'searchscan':scanBarcode(code=>{const c=cur();if(c.v!=='search')return;c.q=code;render();drawSearch();});break;
   case 'mhdview':$('#toast').style.display='none';go({v:'mhd'});break;
   case 'settings':go({v:'settings'});break;
   case 'openloc':go({v:'loc',id});break;
