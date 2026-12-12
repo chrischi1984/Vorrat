@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Vorrat</title>
-<meta name="claude:search" content="Eine Vorrats-App fürs Handy: Lebensmittel und Haushaltsartikel nach Lagerorten wie Kühlschrank, TK, Kammer und Bad erfassen, mit grünem Plus ein- und rotem Minus ausbuchen oder per Kamera den Barcode erkennen lassen. Artikel erscheinen als Foto-Kacheln mit Anzahl, Details zeigen EAN, Preis-Historie, MHD, Kaufort und Mindest-/Höchstbestand. Eine Einkaufsliste nach Läden füllt sich automatisch, Eine MHD-Übersicht trennt frische und haltbare Artikel und warnt rechtzeitig vor Ablauf. Hell- und Dunkelmodus und Sicherung inklusive.">
+<meta name="claude:search" content="Eine Vorrats-App fürs Handy: Lebensmittel und Haushaltsartikel nach Lagerorten wie Kühlschrank, TK, Kammer und Bad erfassen, mit grünem Plus ein- und rotem Minus ausbuchen oder per Foto den Barcode erkennen lassen. Artikel erscheinen als Foto-Kacheln mit Anzahl, Details zeigen EAN, Preis-Historie, MHD, Kaufort und Mindest-/Höchstbestand. Eine Einkaufsliste nach Läden füllt sich automatisch, Eine MHD-Übersicht trennt frische und haltbare Artikel und warnt rechtzeitig vor Ablauf. Hell- und Dunkelmodus und Sicherung inklusive.">
 
 <style>
 :root{--bg:#d6e8fb;--card:#ffffff;--card2:#eef4fb;--text:#111418;--muted:#5b6675;--line:#c9d8ea;--accent:#1d5fa8;--onaccent:#fff;--green:#1f9d55;--red:#d33a3a;--greenbg:#d3f2df;--warnbg:#fff1c9;--badbg:#ffdcdc;--shadow:0 1px 3px rgba(20,40,80,.12)}
@@ -316,6 +316,12 @@ function submitForm(v){
  const d=v.d;if(!validate(d))return;
  if(!d.locationId){showToast('Bitte noch den Lagerort wählen');return;}
  if(v.mode==='edit'){applyMaster(item(d.itemId),d);persist();back();showToast('Gespeichert');return;}
+ if(v.mode==='book'&&!v.skipStockWarn){
+  const nm=String(d.name).trim().toLowerCase();
+  const isNew=!d.itemId&&!S.items.some(i=>i.locationId===d.locationId&&i.name.trim().toLowerCase()===nm);
+  const mn=numOrNull(d.min),mx=numOrNull(d.max);
+  if(isNew&&(mn==null||mx==null)){stockWarn(v,mn==null);return;}
+ }
  const it=commitBook(d);if(!it)return;persist();
  if(v.mode==='stow'){stowDone++;advanceStow(v);return;}
  stack.pop();render();showToast(`${parseInt(d.qty,10)}× ${it.name} eingebucht`);
@@ -328,6 +334,12 @@ function vMhd(){
  const sec=(title,info,list)=>`<div class="sec">${title}</div>${list.length?`<div class="list">${list.map(row).join('')}</div>`:`<div class="hint" style="margin:0 .3rem .8rem">Keine Artikel.</div>`}<div class="hint" style="margin:-.4rem .3rem .4rem">${info}</div>`;
  const noMhd=S.items.filter(i=>i.batches.some(b=>b.qty>0&&!b.mhd)).length;
  return header('MHD-Übersicht',{back:true})+`<main>${all.length?sec('Frische Artikel','Höchstens 3 Monate haltbar beim Einbuchen · Hinweis 1 Tag vorher',all.filter(e=>e.fresh))+sec('Haltbare Artikel','Länger als 3 Monate haltbar beim Einbuchen · Hinweis 2 Wochen vorher',all.filter(e=>!e.fresh)):'<div class="empty">Noch keine Artikel mit MHD.<br>Das MHD trägst du beim Einbuchen ein.</div>'}${noMhd?`<div class="hint" style="margin:1rem .3rem">${noMhd} Artikel ${noMhd===1?'hat':'haben'} kein MHD und ${noMhd===1?'steht':'stehen'} deshalb nicht in der Liste.</div>`:''}</main>`;
+}
+function stockWarn(v,noMin){
+ const sh=openSheet(`<h2>Hinweis</h2><p>${noMin?'Keine Mindest- bzw. Höchstlagermenge eingegeben – der Artikel wird nicht automatisch auf die Einkaufsliste gesetzt.':'Keine Höchstlagermenge eingegeben – der Artikel kommt beim Mindestbestand zwar auf die Einkaufsliste, aber nur mit 1 Stück über dem Mindestbestand.'}</p><div class="btnrow"><button class="btn" data-x="edit">Jetzt eintragen</button><button class="btn primary" data-x="ok">Trotzdem speichern</button></div>`);
+ sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;closeSheet();
+  if(x.dataset.x==='ok'){v.skipStockWarn=true;submitForm(v);return;}
+  const f=document.querySelector(noMin?'#app [data-f=min]':'#app [data-f=max]');if(f){f.scrollIntoView({block:'center'});f.focus();}};
 }
 /* ---------- Einkaufsliste ---------- */
 function vCart(){
@@ -452,7 +464,10 @@ function openAddSheet(mode,ctx,ean){
 let scanStream=null,scanTimer=null;
 function stopStream(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}}
 function closeScanner(){clearTimeout(scanTimer);stopStream();const o=document.getElementById('scanner');if(o)o.remove();}
-function scanBarcode(cb){
+/* Barcode lesen: über die Foto-Kamera des iPhones, dafür fragt iOS nicht jedes Mal nach der Kamera-Erlaubnis */
+function scanBarcode(cb){photoScan(cb);}
+/* Live-Scanner (derzeit nicht genutzt, weil iOS bei Web-Apps jedes Mal nach der Kamera fragt) */
+function liveScan(cb){
  closeScanner();
  const ov=document.createElement('div');ov.id='scanner';
  ov.innerHTML=`<video playsinline muted autoplay></video><div class="sframe"></div><div class="stop"><div class="shint" id="sHint">Kamera wird gestartet …</div></div><div class="sbar" id="sBar"><button class="btn" data-s="type">Nummer eintippen</button><button class="btn" data-s="close">Abbrechen</button></div>`;
@@ -509,7 +524,8 @@ scanInput.addEventListener('change',async()=>{
  let code=null;try{code=await decodeFile(f);}catch(e){}
  $('#toast').style.display='none';
  if(code){cb(code);return;}
- showToast('Kein Barcode erkannt, bitte die Nummer eintippen');manualEan(cb);
+ const sh=openSheet(`<h2>Kein Barcode erkannt</h2><p class="muted">Fotografiere den Strichcode möglichst gerade, nah und bei gutem Licht, oder tippe die Nummer darunter ein.</p><div class="btnrow"><button class="btn" data-x="type">Nummer eintippen</button><button class="btn primary" data-x="again">Nochmal fotografieren</button></div><button class="btn" data-x="no">Abbrechen</button>`);
+ sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;closeSheet();if(x.dataset.x==='again')photoScan(cb);if(x.dataset.x==='type')manualEan(cb);};
 });
 /* Nach dem Scan direkt zur Artikelseite */
 async function handleScan(ctx,code,qty){
