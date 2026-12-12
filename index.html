@@ -24,6 +24,7 @@ button{cursor:pointer}
 svg{display:block}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top) + .6rem) 1rem .6rem}
 header h1{flex:1;font-size:1.35rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1 .ver{font-size:.7rem;font-weight:600;color:var(--muted);vertical-align:middle}
 .iconbtn{border:0;background:var(--card);color:var(--text);width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;box-shadow:var(--shadow);position:relative;flex:none;padding:0}
 .iconbtn svg{width:1.3rem;height:1.3rem}
 .badge{position:absolute;top:-.25rem;right:-.25rem;background:var(--red);color:#fff;font-size:.7rem;font-weight:700;min-width:1.2rem;height:1.2rem;border-radius:.6rem;display:grid;place-items:center;padding:0 .25rem}
@@ -161,7 +162,19 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
+const APP_VERSION='1.11';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
+const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
+/* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
+function parseAmount(m){if(!m)return null;const t=String(m).toLowerCase().replace(/,/g,'.');
+ const re=/(?:(\d+)\s*[x×]\s*)?(\d+(?:\.\d+)?)\s*(kg|kilo|g|gr|mg|ml|cl|l|liter|ltr)\b/;const r=t.match(re);if(!r)return null;
+ const k=r[1]?parseInt(r[1],10):1,n=parseFloat(r[2])*k,u=r[3];
+ const f={kg:['kg',1],kilo:['kg',1],g:['kg',.001],gr:['kg',.001],mg:['kg',.000001],l:['l',1],liter:['l',1],ltr:['l',1],ml:['l',.001],cl:['l',.01]}[u];
+ return f?{dim:f[0],val:n*f[1]}:null;}
+const unitOf=it=>(it&&(it.unit==='kg'||it.unit==='l'))?it.unit:'stk';
+const amountIn=(it,u)=>{const a=parseAmount(it.menge);return a&&a.dim===u?a.val:null;};
+const unitLabel=u=>u==='kg'?'kg':u==='l'?'l':'Stück';
+const fmtQty=(v,u)=>(v==null||v==='')?'–':(u==='stk'?(v+(v==1?' Stück':' Stück')):Number(v).toLocaleString('de-DE',{maximumFractionDigits:2})+' '+unitLabel(u));
 const parsePrice=s=>{if(s==null)return null;s=String(s).replace('€','').replace(',','.').trim();if(!s)return null;const n=parseFloat(s);return isFinite(n)&&n>=0?Math.round(n*100)/100:null;};
 const byName=(a,b)=>a.name.localeCompare(b.name,'de');
 const mhdKey=b=>b.mhd||'9999-99-99';
@@ -187,7 +200,7 @@ function normalize(){
  if(!Array.isArray(S.stores))S.stores=[];
  if(!Array.isArray(S.items))S.items=[];
  S.cart=S.cart||{};S.extra=S.extra||{};
- for(const it of S.items){it.prices=it.prices||[];it.batches=it.batches||[];if(!S.locations.find(l=>l.id===it.locationId))it.locationId=S.locations[0].id;}
+ for(const it of S.items){it.prices=it.prices||[];it.batches=it.batches||[];it.linked=(it.linked||[]).filter(x=>x!==it.id&&S.items.some(o=>o.id===x));if(!S.locations.find(l=>l.id===it.locationId))it.locationId=S.locations[0].id;}
 }
 function persist(){if(memMode)return;dbPut('kv','state',JSON.stringify(S)).catch(e=>showToast('Speichern fehlgeschlagen: '+(e&&e.message||e)));}
 const snap=()=>JSON.stringify(S);
@@ -197,7 +210,15 @@ const locName=id=>(S.locations.find(l=>l.id===id)||{}).name||'–';
 const storeObj=id=>id?S.stores.find(s=>s.id===id):null;
 const count=it=>it.batches.reduce((a,b)=>a+(+b.qty||0),0);
 function earliest(it){let m=null;for(const b of it.batches){if(b.qty>0&&b.mhd&&(!m||b.mhd<m))m=b.mhd;}return m;}
-function need(it){const c=count(it);let n=0;if(it.min!=null&&c<=it.min){n=(it.max!=null&&it.max>c)?it.max-c:it.min-c+1;}return Math.max(n,+(S.extra[it.id]||0));}
+const linkedItems=it=>(it.linked||[]).map(item).filter(Boolean);
+const totalCount=it=>count(it)+linkedItems(it).reduce((a,o)=>a+count(o),0);
+const linkedBy=it=>S.items.filter(x=>(x.linked||[]).includes(it.id));
+function totalAmount(it){const u=unitOf(it);if(u==='stk')return totalCount(it);let s=0;for(const o of [it,...linkedItems(it)]){const a=amountIn(o,u);if(a)s+=count(o)*a;}return Math.round(s*1000)/1000;}
+function need(it){const u=unitOf(it);
+ if(u!=='stk'){const amt=amountIn(it,u),ex=+(S.extra[it.id]||0);if(!amt||it.min==null)return ex;const tot=totalAmount(it);let n=0;
+  if(tot<=it.min+1e-9){n=(it.max!=null&&it.max>tot)?Math.max(1,Math.floor((it.max-tot)/amt+1e-9)):Math.floor((it.min-tot)/amt+1e-9)+1;}
+  return Math.max(n,ex);}
+ const c=totalCount(it);let n=0;if(it.min!=null&&c<=it.min){n=(it.max!=null&&it.max>c)?it.max-c:it.min-c+1;}return Math.max(n,+(S.extra[it.id]||0));}
 const shopping=()=>S.items.filter(i=>need(i)>0);
 const lastPrice=it=>it.prices.length?it.prices[it.prices.length-1]:null;
 /* MHD: frisch = beim Einbuchen höchstens 3 Monate haltbar (Warnung 1 Tag vorher), sonst haltbar (Warnung 2 Wochen vorher) */
@@ -230,13 +251,13 @@ function render(){
  switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'form':h=vForm(v);break;}
  $('#app').innerHTML=h;
 }
-function header(title,opt){opt=opt||{};return `<header class="top">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}</h1>${opt.actions||''}</header>`;}
+function header(title,opt){opt=opt||{};return `<header class="top">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}${opt.ver?` <small class="ver">V${APP_VERSION}</small>`:''}</h1>${opt.actions||''}</header>`;}
 function topActions(){const n=shopping().length,m=dueCount();return `<button class="iconbtn" data-act="mhdview" aria-label="MHD-Übersicht">${ICON.mhd}${m?`<span class="badge">${m}</span>`:''}</button>`+`<button class="iconbtn" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`+`<button class="iconbtn" data-act="settings" aria-label="Einstellungen">${ICON.gear}</button>`;}
 const fabs=cam=>`<div class="fabbar${cam?' three':''}">${cam?`<button class="fab cam" data-act="scan" aria-label="Barcode fotografieren">${ICON.cam}</button>`:''}<button class="fab plus" data-act="plus" aria-label="Einbuchen">${ICON.plus}</button><button class="fab minus" data-act="minus" aria-label="Ausbuchen">${ICON.minus}</button></div>`;
 
 /* ---------- Screen 1: Lagerorte ---------- */
 function vHome(){
- return header('Vorrat',{actions:topActions()})+`<main>${S.locations.map(l=>{const n=S.items.filter(i=>i.locationId===l.id).length;return `<button class="loc" data-act="openloc" data-id="${l.id}"><span class="n">${esc(l.name)}</span><span class="c">${n} Artikel</span>${ICON.chev}</button>`;}).join('')}
+ return header('Vorrat',{actions:topActions(),ver:true})+`<main>${S.locations.map(l=>{const n=S.items.filter(i=>i.locationId===l.id).length;return `<button class="loc" data-act="openloc" data-id="${l.id}"><span class="n">${esc(l.name)}</span><span class="c">${n} Artikel</span>${ICON.chev}</button>`;}).join('')}
  ${memMode?'<p class="empty">Achtung: Der Speicher ist hier nicht verfügbar. Daten gehen beim Schließen verloren.</p>':''}</main>`+fabs(true);
 }
 /* ---------- Screen 2: Artikel im Lagerort ---------- */
@@ -259,16 +280,25 @@ function vItem(v){
  <div class="row"><span class="k">Kaufort</span><span class="v">${esc(st?st.name:'–')}</span></div>
  <div class="row"><span class="k">Lagerort</span><span class="v">${esc(locName(it.locationId))}</span></div>
  ${photo}
- <div class="row"><span class="k">Mindestbestand</span><span class="v">${fmtNum(it.min)}</span></div>
- <div class="row"><span class="k">Höchstbestand</span><span class="v">${fmtNum(it.max)}</span></div>
+ <div class="row"><span class="k">Mindestbestand</span><span class="v">${fmtQty(it.min,unitOf(it))}</span></div>
+ <div class="row"><span class="k">Höchstbestand</span><span class="v">${fmtQty(it.max,unitOf(it))}</span></div>
+ ${unitOf(it)!=='stk'?`<div class="row"><span class="k">Bestand in ${unitLabel(unitOf(it))}</span><span class="v">${fmtQty(totalAmount(it),unitOf(it))}${amountIn(it,unitOf(it))?'':'<br><small style="color:var(--red)">Menge pro Stück fehlt oder passt nicht zu '+unitLabel(unitOf(it))+'</small>'}</span></div>`:''}
+ ${(()=>{const L=linkedItems(it),by=linkedBy(it);let h='';
+  if(L.length)h+=`<div class="row"><span class="k">Gesamtbestand</span><span class="v">${totalCount(it)}× <small class="muted">(davon ${totalCount(it)-c}× verknüpft)</small></span></div>`;
+  if(by.length)h+=`<div class="row"><span class="k">Zählt mit zu</span><span class="v">${by.map(o=>`<button class="link" data-act="openitem" data-id="${o.id}">${esc(o.name)}</button>`).join('<br>')}</span></div>`;
+  return h;})()}
  </div>
+ <div class="sec">Verknüpfte Artikel</div>
+ ${linkedItems(it).length?`<div class="list">${linkedItems(it).map(o=>`<div class="li"><button class="libtn" data-act="openitem" data-id="${o.id}">${thumbHTML(o,'thumb sm')}<span class="t"><b>${esc(o.name)}</b><small>${esc([o.menge,locName(o.locationId)].filter(Boolean).join(' · '))}</small></span><span class="q">${count(o)}×</span></button><button class="mini" data-act="unlink" data-id="${o.id}" aria-label="Verknüpfung lösen">✕</button></div>`).join('')}</div>`:''}
+ <div class="hint" style="margin:0 .3rem .2rem">Der Bestand verknüpfter Artikel zählt hier mit. Erst wenn alles zusammen unter den Mindestbestand fällt, kommt ${esc(it.name)} auf die Einkaufsliste.</div>
+ <button class="btn" data-act="link">Artikel verknüpfen</button>
  <button class="btn" data-act="edititem">Bearbeiten</button>
  <button class="btn" data-act="tolist">${S.extra[it.id]?'Auf der Einkaufsliste ('+S.extra[it.id]+'×)':'Auf die Einkaufsliste setzen'}</button>
  <button class="btn danger" data-act="delitem">Artikel löschen</button>
  </main>`+fabs();
 }
 /* ---------- Formular (Einbuchen / Bearbeiten / Einlagern) ---------- */
-function draftFrom(it,extra){return Object.assign({itemId:it?it.id:null,name:it?it.name:'',menge:it?it.menge||'':'',ean:it?it.ean||'':'',locationId:it?it.locationId:S.locations[0].id,storeId:it?(it.storeId||''):'',min:it&&it.min!=null?it.min:'',max:it&&it.max!=null?it.max:'',photo:it?it.photo:null,qty:1,price:'',mhd:''},extra||{});}
+function draftFrom(it,extra){return Object.assign({itemId:it?it.id:null,name:it?it.name:'',menge:it?it.menge||'':'',ean:it?it.ean||'':'',locationId:it?it.locationId:S.locations[0].id,storeId:it?(it.storeId||''):'',min:it&&it.min!=null?it.min:'',max:it&&it.max!=null?it.max:'',unit:unitOf(it),photo:it?it.photo:null,qty:1,price:'',mhd:''},extra||{});}
 function readForm(v){document.querySelectorAll('#app [data-f]').forEach(el=>{v.d[el.dataset.f]=el.value;});}
 function vForm(v){
  const d=v.d,book=v.mode!=='edit',it=d.itemId?item(d.itemId):null,lp=it&&lastPrice(it);
@@ -287,17 +317,18 @@ function vForm(v){
  <label class="f"><span>Kaufort</span>${storeSel}</label>
  <label class="f"><span>Lagerort</span>${locSel}</label>
  <div class="f"><span class="lbl">Foto</span><div class="photoedit">${thumbHTML({photo:d.photo})}<div style="flex:1"><button class="btn" data-act="pickphoto">${d.photo?'Foto ändern':'Foto aufnehmen'}</button>${d.photo?'<button class="btn danger" data-act="rmphoto">Foto entfernen</button>':''}</div></div></div>
- <div class="two"><label class="f"><span>Mindestbestand</span><input data-f="min" type="number" inputmode="numeric" min="0" value="${esc(d.min)}" placeholder="–"></label><label class="f"><span>Höchstbestand</span><input data-f="max" type="number" inputmode="numeric" min="0" value="${esc(d.max)}" placeholder="–"></label></div>
- <div class="hint" style="margin-top:-.4rem">Fällt die Anzahl auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand.</div>
+ <div class="two"><label class="f"><span>Mindestbestand</span><input data-f="min" inputmode="decimal" value="${esc(String(d.min).replace('.',','))}" placeholder="–" autocomplete="off"></label><label class="f"><span>Höchstbestand</span><input data-f="max" inputmode="decimal" value="${esc(String(d.max).replace('.',','))}" placeholder="–" autocomplete="off"></label><label class="f" style="flex:0 0 6.2rem"><span>Einheit</span><select data-f="unit">${[['stk','Stück'],['kg','kg'],['l','Liter']].map(o=>`<option value="${o[0]}"${(d.unit||'stk')===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></label></div>
+ <div class="hint" style="margin-top:-.4rem">Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Bei kg oder Liter rechnet die App über die Menge pro Stück um, verknüpfte Artikel zählen mit.</div>
  </div>${btns}</main>`;
 }
 function validate(d){
  if(!String(d.name).trim()){showToast('Bitte einen Namen eingeben');return false;}
- const mn=numOrNull(d.min),mx=numOrNull(d.max);
+ const mn=numDec(d.min),mx=numDec(d.max);
+ if((d.unit==='kg'||d.unit==='l')&&(mn!=null||mx!=null)){const a=parseAmount(d.menge);if(!a||a.dim!==d.unit){showToast(d.unit==='kg'?'Für kg bitte bei „Menge“ das Gewicht pro Stück angeben, z. B. 500 g':'Für Liter bitte bei „Menge“ den Inhalt pro Stück angeben, z. B. 1 l');return false;}}
  if(mn!=null&&mx!=null&&mx<mn){showToast('Der Höchstbestand muss mindestens so hoch sein wie der Mindestbestand');return false;}
  return true;
 }
-function applyMaster(it,d){it.name=d.name.trim();it.menge=(d.menge||'').trim();it.ean=(d.ean||'').trim();it.locationId=d.locationId;it.storeId=d.storeId||null;it.min=numOrNull(d.min);it.max=numOrNull(d.max);it.photo=d.photo||null;}
+function applyMaster(it,d){it.name=d.name.trim();it.menge=(d.menge||'').trim();it.ean=(d.ean||'').trim();it.locationId=d.locationId;it.storeId=d.storeId||null;it.unit=(d.unit==='kg'||d.unit==='l')?d.unit:'stk';it.min=it.unit==='stk'?numOrNull(d.min):numDec(d.min);it.max=it.unit==='stk'?numOrNull(d.max):numDec(d.max);it.photo=d.photo||null;}
 function commitBook(d){
  const qty=parseInt(d.qty,10);
  if(!(qty>0)){showToast('Bitte eine Anzahl angeben');return null;}
@@ -319,7 +350,7 @@ function submitForm(v){
  if(v.mode==='book'&&!v.skipStockWarn){
   const nm=String(d.name).trim().toLowerCase();
   const isNew=!d.itemId&&!S.items.some(i=>i.locationId===d.locationId&&i.name.trim().toLowerCase()===nm);
-  const mn=numOrNull(d.min),mx=numOrNull(d.max);
+  const mn=numDec(d.min),mx=numDec(d.max);
   if(isNew&&(mn==null||mx==null)){stockWarn(v,mn==null);return;}
  }
  const it=commitBook(d);if(!it)return;persist();
@@ -356,7 +387,7 @@ function vCart(){
   :`<div class="empty">Die Einkaufsliste ist leer.<br>Artikel landen hier automatisch, wenn ihr Mindestbestand erreicht ist.<br>Über den Button oben rechts setzt du etwas direkt auf die Liste.</div>`;
  return header('Einkaufsliste',{back:true,actions:`<button class="iconbtn" data-act="listadd" aria-label="Artikel auf die Einkaufsliste setzen">${ICON.listadd}</button>`})+`<main>${body}</main>`+(inCart?`<div class="bottombar"><button class="btn green" data-act="stow">Einkauf einlagern (${inCart})</button></div>`:'');
 }
-function cartRow(it){const on=!!S.cart[it.id];return `<div class="li${on?' incart':''}"><button class="libtn" data-act="togglecart" data-id="${it.id}"><span class="check">✓</span>${thumbHTML(it,'thumb sm')}<span class="t"><b>${esc(it.name)}</b><small>${esc([it.menge,locName(it.locationId)+': '+count(it)+'× da'].filter(Boolean).join(' · '))}</small></span><span class="q">${need(it)}×</span></button>${S.extra[it.id]?`<button class="mini" data-act="rmextra" data-id="${it.id}" aria-label="Von der Liste nehmen">✕</button>`:''}</div>`;}
+function cartRow(it){const on=!!S.cart[it.id];return `<div class="li${on?' incart':''}"><button class="libtn" data-act="togglecart" data-id="${it.id}"><span class="check">✓</span>${thumbHTML(it,'thumb sm')}<span class="t"><b>${esc(it.name)}</b><small>${esc([it.menge,locName(it.locationId)+': '+count(it)+'× da'+(linkedItems(it).length?' (+'+(totalCount(it)-count(it))+'× verknüpft)':'')].filter(Boolean).join(' · '))}</small></span><span class="q">${need(it)}×</span></button>${S.extra[it.id]?`<button class="mini" data-act="rmextra" data-id="${it.id}" aria-label="Von der Liste nehmen">✕</button>`:''}</div>`;}
 let stowSnap=null,stowDone=0;
 const stowView=(q,i)=>{const it=item(q[i]);return{v:'form',mode:'stow',queue:q,qi:i,d:draftFrom(it,{qty:Math.max(1,need(it))})};};
 function startStow(){const q=shopping().filter(i=>S.cart[i.id]).sort(byName).map(i=>i.id);if(!q.length)return;stowSnap=snap();stowDone=0;go(stowView(q,0));}
@@ -377,6 +408,7 @@ function vSettings(){
  <button class="btn" data-act="export">Sicherung exportieren</button>
  <button class="btn" data-act="import">Sicherung wiederherstellen</button>
  <div class="hint" style="margin:.6rem .3rem">Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Damit kannst du die Daten auch später auf einen Server umziehen.</div>
+ <div class="hint center">Vorrat V${APP_VERSION}</div>
  </main>`;
 }
 function moveIn(arr,id,dir){const i=arr.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];persist();render();}
@@ -630,10 +662,19 @@ function openToList(id){
  const sh=openSheet(`<h2>Auf die Einkaufsliste</h2><p class="muted">${esc(it.name)}</p><label class="f"><span>Wie viele kaufen?</span>${stepper('tl',ex||Math.max(1,need(it)),1)}</label>${ex?'<button class="btn danger" data-x="rm" style="margin-bottom:.4rem">Von der Liste nehmen</button>':''}<div class="btnrow"><button class="btn" data-x="no">Abbrechen</button><button class="btn primary" data-x="ok">Übernehmen</button></div>`);
  sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='ok'){S.extra[id]=Math.max(1,parseInt(sh.querySelector('[data-f=tl]').value,10)||1);persist();showToast('Steht auf der Einkaufsliste');}if(x.dataset.x==='rm'){delete S.extra[id];persist();}closeSheet();render();};
 }
+function openLink(id){
+ const it=item(id);let q='';
+ const sh=openSheet(`<h2>Artikel verknüpfen</h2><p class="muted">Wähle einen Artikel, dessen Bestand bei „${esc(it.name)}“ mitzählen soll.</p><label class="f"><input id="lQ" placeholder="Artikel suchen …" autocomplete="off"></label><div class="list" id="lL"></div><button class="btn" data-x="no">Abbrechen</button>`);
+ const L=sh.querySelector('#lL'),inp=sh.querySelector('#lQ');
+ const draw=()=>{const m=S.items.filter(o=>o.id!==id&&!(it.linked||[]).includes(o.id)&&o.name.toLowerCase().includes(q.toLowerCase())).sort(byName);
+  L.innerHTML=m.length?m.map(o=>`<button class="li" data-id="${o.id}">${thumbHTML(o,'thumb sm')}<span class="t"><b>${esc(o.name)}</b><small>${esc([o.menge,locName(o.locationId)].filter(Boolean).join(' · '))}</small></span><span class="q">${count(o)}×</span></button>`).join(''):'<div class="empty">Keine passenden Artikel.</div>';};
+ draw();inp.oninput=()=>{q=inp.value.trim();draw();};
+ sh.onclick=e=>{if(e.target.closest('[data-x]')){closeSheet();return;}const b=e.target.closest('[data-id]');if(!b)return;const o=item(b.dataset.id);it.linked=[...(it.linked||[]),o.id];persist();closeSheet();render();showToast(`${o.name} zählt jetzt bei ${it.name} mit`);};
+}
 async function delItem(id){
  const it=item(id);
  if(!await confirmBox('Artikel löschen?',`„${it.name}“ wird mit allen Daten gelöscht.`,'Löschen',true))return;
- const before=snap();S.items=S.items.filter(i=>i.id!==id);delete S.cart[id];delete S.extra[id];persist();back();
+ const before=snap();S.items=S.items.filter(i=>i.id!==id);for(const o of S.items)if(o.linked)o.linked=o.linked.filter(x=>x!==id);delete S.cart[id];delete S.extra[id];persist();back();
  showToast(`„${it.name}“ gelöscht`,()=>restore(before));
 }
 
@@ -684,6 +725,8 @@ $('#app').addEventListener('click',e=>{
   case 'edititem':go({v:'form',mode:'edit',d:draftFrom(item(v.id))});break;
   case 'tolist':openToList(v.id);break;
   case 'delitem':delItem(v.id);break;
+  case 'link':openLink(v.id);break;
+  case 'unlink':{const it=item(v.id);it.linked=(it.linked||[]).filter(x=>x!==id);persist();render();showToast('Verknüpfung gelöst');break;}
   case 'step':step(b);break;
   case 'pickphoto':photoCb=pid=>{const c=cur();if(c.v==='form'){c.d.photo=pid;render();}};photoInput.click();break;
   case 'rmphoto':v.d.photo=null;render();break;
