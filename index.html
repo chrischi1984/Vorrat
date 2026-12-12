@@ -139,6 +139,10 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .stop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 1.2rem) 1.2rem 1rem;text-align:center;color:#fff}
 .shint{font-size:1.05rem;font-weight:600;line-height:1.4;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 .sbar{position:absolute;left:1rem;right:1rem;bottom:calc(1rem + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;align-items:center;gap:.6rem}.sbar .btn{flex:1 1 30%;margin-top:0;white-space:nowrap;font-size:.88rem;padding:.9rem .4rem}
+.smode{position:absolute;left:1rem;top:calc(env(safe-area-inset-top) + .9rem);border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:.3rem;padding:0;z-index:2}
+.smode .sm{width:4rem;height:4rem;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}.smode .sm svg{width:1.9rem;height:1.9rem}
+.smode.in .sm{background:var(--green)}.smode.out .sm{background:var(--red)}.smode small{font-weight:700;font-size:.8rem;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.stop.withmode{padding-left:6rem;padding-right:1.2rem;text-align:left}
 .sbar .torch{flex:0 0 3.6rem;height:3.9rem;border:0;border-radius:.9rem;background:var(--card);color:var(--text);display:grid;place-items:center;padding:0;box-shadow:var(--shadow)}
 .sbar .torch svg{width:1.6rem;height:1.6rem}.sbar .torch.on{background:#ffd43b;color:#1a1a1a}.sbar .torch:disabled{opacity:.45}
 </style>
@@ -175,7 +179,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.14';
+const APP_VERSION='1.15';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -398,7 +402,7 @@ function vHelp(){
  <p>Ziehst du die Startseite nach unten und lässt los, lädt die App neu. So holst du dir auch neue Versionen.</p>`,true)}
  ${sec('Einbuchen (grünes Plus)',`<ul><li>Tippe auf das grüne Plus und gib ein, was du einbuchst, zum Beispiel „Mais“. Kennt die App den Artikel schon, schlägt sie ihn vor.</li><li>Wähle die Anzahl und den Lagerort. Bist du schon in einem Lagerort, entfällt diese Frage.</li><li>Mit „Weiter“ öffnet sich die Artikelseite. Dort kannst du Preis, MHD, Kaufort, Foto und mehr ergänzen, musst es aber nicht. Mit „Einbuchen“ speicherst du.</li></ul>
  <p>Legst du einen neuen Artikel ohne Mindest- oder Höchstbestand an, weist die App dich darauf hin, dass er dann nicht automatisch auf die Einkaufsliste kommt.</p>`)}
- ${sec('Einbuchen per Barcode (blaue Kamera)',`<ul><li>Tippe auf die blaue Kamera und halte den Strichcode nah vor die Kamera. Die App erkennt ihn von selbst.</li><li><b>Bekannter Artikel:</b> Die Artikelseite öffnet sich fertig ausgefüllt. Du trägst nur noch Anzahl und MHD ein.</li><li><b>Neuer Barcode:</b> Die Nummer steht schon drin. Gib den Namen ein und wähle den Lagerort. Ab dann merkt sich die App den Artikel unter diesem Barcode.</li><li>Ist es zu dunkel, schaltest du mit dem <b>Blitz-Button</b> unten in der Mitte die Lampe des iPhones ein und aus.</li><li>Klappt das Scannen nicht, kannst du die Nummer unter dem Strichcode auch eintippen.</li></ul>
+ ${sec('Einbuchen per Barcode (blaue Kamera)',`<ul><li>Tippe auf die blaue Kamera und halte den Strichcode nah vor die Kamera. Die App erkennt ihn von selbst.</li><li><b>Bekannter Artikel:</b> Die Artikelseite öffnet sich fertig ausgefüllt. Du trägst nur noch Anzahl und MHD ein.</li><li><b>Neuer Barcode:</b> Die Nummer steht schon drin. Gib den Namen ein und wähle den Lagerort. Ab dann merkt sich die App den Artikel unter diesem Barcode.</li><li><b>Oben links</b> im Scanner wählst du, ob du ein- oder ausbuchst: Ein Tipp auf das grüne Plus macht daraus ein rotes Minus und umgekehrt. Im Ausbuch-Modus fragt die App nach dem Scan nur noch nach der Anzahl. Die App merkt sich deine letzte Wahl für das nächste Mal.</li><li>Ist es zu dunkel, schaltest du mit dem <b>Blitz-Button</b> unten in der Mitte die Lampe des iPhones ein und aus.</li><li>Klappt das Scannen nicht, kannst du die Nummer unter dem Strichcode auch eintippen.</li></ul>
  <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
  ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
  ${sec('Ein Lagerort',`<p>Die Artikel erscheinen als Kacheln mit Foto, Name, Menge pro Packung und groß der Anzahl. Blasse Kacheln sind gerade nicht vorrätig. Ein Tipp auf eine Kachel öffnet die Artikelseite. Plus, Minus und Kamera buchen hier direkt in diesen Lagerort.</p>`)}
@@ -558,13 +562,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeo
 const streamLive=()=>scanStream&&scanStream.getVideoTracks().some(t=>t.readyState==='live');
 /* Barcode lesen: Live-Kamera erkennt den Code automatisch. Die Kamera bleibt nach einem Scan 2 Minuten bereit,
    damit iOS beim nächsten Scan nicht erneut fragt; im Hintergrund wird sie sofort beendet. */
-function scanBarcode(cb){liveScan(cb);}
-function liveScan(cb){
+function scanBarcode(cb,opt){liveScan(cb,opt||{});}
+function liveScan(cb,opt){opt=opt||{};
  closeScanner();
  const ov=document.createElement('div');ov.id='scanner';
- ov.innerHTML=`<video playsinline muted autoplay></video><div class="sframe"></div><div class="stop"><div class="shint" id="sHint">Kamera wird gestartet …</div></div><div class="sbar" id="sBar"><button class="btn" data-s="type">Nummer eintippen</button><button class="torch" id="sTorch" aria-label="Lampe ein/aus" disabled>${ICON.flash}</button><button class="btn" data-s="close">Abbrechen</button></div>`;
+ ov.innerHTML=`<video playsinline muted autoplay></video><div class="sframe"></div>${opt.mode?`<button class="smode" id="sMode" aria-label="Einbuchen oder Ausbuchen umschalten"></button>`:''}<div class="stop${opt.mode?' withmode':''}"><div class="shint" id="sHint">Kamera wird gestartet …</div></div><div class="sbar" id="sBar"><button class="btn" data-s="type">Nummer eintippen</button><button class="torch" id="sTorch" aria-label="Lampe ein/aus" disabled>${ICON.flash}</button><button class="btn" data-s="close">Abbrechen</button></div>`;
  document.body.appendChild(ov);
  const hint=ov.querySelector('#sHint'),video=ov.querySelector('video');
+ const modeBtn=ov.querySelector('#sMode');
+ const drawMode=()=>{if(!modeBtn)return;const out=S.settings.scanMode==='out';modeBtn.className='smode '+(out?'out':'in');modeBtn.innerHTML=`<span class="sm">${out?ICON.minus:ICON.plus}</span><small>${out?'Ausbuchen':'Einbuchen'}</small>`;};
+ drawMode();
+ if(modeBtn)modeBtn.onclick=e=>{e.stopPropagation();S.settings.scanMode=S.settings.scanMode==='out'?'in':'out';persist();drawMode();};
  let done=false;
  const alive=()=>!done&&document.getElementById('scanner')===ov;
  const finish=code=>{if(done)return;done=true;try{navigator.vibrate&&navigator.vibrate(60);}catch(e){}closeScanner();cb(code);};
@@ -624,6 +632,13 @@ scanInput.addEventListener('change',async()=>{
  const sh=openSheet(`<h2>Kein Barcode erkannt</h2><p class="muted">Fotografiere den Strichcode möglichst gerade, nah und bei gutem Licht, oder tippe die Nummer darunter ein.</p><div class="btnrow"><button class="btn" data-x="type">Nummer eintippen</button><button class="btn primary" data-x="again">Nochmal fotografieren</button></div><button class="btn" data-x="no">Abbrechen</button>`);
  sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;closeSheet();if(x.dataset.x==='again')photoScan(cb);if(x.dataset.x==='type')manualEan(cb);};
 });
+/* Scanner im Ausbuch-Modus: nur noch nach der Anzahl fragen */
+function handleScanOut(ctx,code){
+ const hits=S.items.filter(i=>i.ean===code&&count(i)>0&&(!ctx.locationId||i.locationId===ctx.locationId));
+ if(hits.length===1){openMinus({itemId:hits[0].id});return;}
+ if(hits.length>1){openMinus({only:hits});showToast('Mehrere Treffer, bitte den Lagerort wählen');return;}
+ showToast(S.items.some(i=>i.ean===code)?'Dieser Artikel ist gerade nicht im Bestand':'Kein Artikel mit diesem Barcode bekannt');
+}
 /* Nach dem Scan direkt zur Artikelseite */
 async function handleScan(ctx,code,qty){
  const extra=qty?{qty}:{};
@@ -669,7 +684,7 @@ async function lookupProduct(code){
 /* ---------- Minus: Ausbuchen ---------- */
 function openMinus(ctx){
  let q='';const sh=openSheet('');
- const pool=()=>S.items.filter(i=>count(i)>0&&(!ctx.locationId||i.locationId===ctx.locationId)).sort(byName);
+ const pool=()=>(ctx.only||S.items).filter(i=>count(i)>0&&(!ctx.locationId||i.locationId===ctx.locationId)).sort(byName);
  function listView(){
   sh.innerHTML=`<h2>Ausbuchen${ctx.locationId?' aus „'+esc(locName(ctx.locationId))+'“':''}</h2><div class="f"><div class="inrow"><input id="mQ" placeholder="Artikel suchen …" value="${esc(q)}" autocomplete="off"><button class="scanbtn" id="mScan" aria-label="Barcode scannen">${ICON.cam}</button></div><div class="hint">Oder Barcode scannen, dann fragt die App nur noch nach der Anzahl.</div></div><div class="list" id="mL"></div><button class="btn" id="mC">Abbrechen</button>`;
   const inp=sh.querySelector('#mQ'),L=sh.querySelector('#mL');
@@ -777,7 +792,7 @@ $('#app').addEventListener('click',e=>{
   case 'openloc':go({v:'loc',id});break;
   case 'openitem':go({v:'item',id});break;
   case 'plus':openAddSheet('book',ctxOf(v));break;
-  case 'scan':{const c=ctxOf(v);scanBarcode(code=>handleScan(c,code));break;}
+  case 'scan':{const c=ctxOf(v);scanBarcode(code=>S.settings.scanMode==='out'?handleScanOut(c,code):handleScan(c,code),{mode:true});break;}
   case 'listadd':openAddSheet('list',{});break;
   case 'scanean':scanBarcode(code=>{if(cur()===v){v.d.ean=code;render();}});break;
   case 'minus':openMinus(ctxOf(v));break;
