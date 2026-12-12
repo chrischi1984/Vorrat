@@ -135,6 +135,15 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 #ptr svg{width:1.3rem;height:1.3rem}#ptr.ready{color:var(--accent)}#ptr.spin svg{animation:ptrspin .6s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 #scanner{position:fixed;inset:0;z-index:40;background:#000}
+#cropper{position:fixed;inset:0;z-index:45;background:#000;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none}
+#cropper .chint{color:#fff;text-align:center;font-weight:600;padding:calc(env(safe-area-inset-top) + 1rem) 1.2rem .6rem}
+#cropper .cwrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:.4rem 1rem}
+#cropper .cwrap img{max-width:100%;max-height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+#cropper .crect{position:absolute;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);touch-action:none;cursor:move}
+#cropper .crect i{position:absolute;width:34px;height:34px;border:4px solid #fff;touch-action:none}
+#cropper .crect i[data-h=nw]{left:-7px;top:-7px;border-right:0;border-bottom:0}#cropper .crect i[data-h=ne]{right:-7px;top:-7px;border-left:0;border-bottom:0}
+#cropper .crect i[data-h=sw]{left:-7px;bottom:-7px;border-right:0;border-top:0}#cropper .crect i[data-h=se]{right:-7px;bottom:-7px;border-left:0;border-top:0}
+#cropper .cbar{display:flex;gap:.5rem;padding:.6rem 1rem calc(1rem + env(safe-area-inset-bottom))}#cropper .cbar .btn{flex:1;margin-top:0;font-size:.9rem;padding:.9rem .3rem}
 #scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sframe{position:absolute;left:8%;right:8%;top:36%;height:24%;border:3px solid rgba(255,255,255,.95);border-radius:1rem;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
 .stop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 1.2rem) 1.2rem 1rem;text-align:center;color:#fff}
@@ -181,7 +190,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.21';
+const APP_VERSION='1.22';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -478,7 +487,7 @@ function vHelp(){
  <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
  ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
  ${sec('Ein Lagerort',`<p>Die Artikel erscheinen als Kacheln mit Foto, Name, Menge pro Packung und groß der Anzahl. Blasse Kacheln sind gerade nicht vorrätig. Ein Tipp auf eine Kachel öffnet die Artikelseite. Plus, Minus und Kamera buchen hier direkt in diesen Lagerort.</p>`)}
- ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li><b>Ausbuchen in:</b> Normalerweise buchst du den ganzen Artikel aus, zum Beispiel eine Dose. Stellst du „Einzelteilen“ ein und trägst den Inhalt ein, etwa 10 Rollen je Packung, buchst du weiter ganze Packungen ein, aber einzelne Rollen aus. Bestand, Mindest- und Höchstbestand zählen dann in Rollen, und auf die Einkaufsliste kommen passend viele Packungen. Beim Umstellen erinnert dich die App, Mindest- und Höchstmenge anzupassen.</li><li><b>Buchungsverlauf:</b> zeigt jede Ein- und Ausbuchung dieses Artikels mit Datum und Uhrzeit.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
+ ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li><b>Ausbuchen in:</b> Normalerweise buchst du den ganzen Artikel aus, zum Beispiel eine Dose. Stellst du „Einzelteilen“ ein und trägst den Inhalt ein, etwa 10 Rollen je Packung, buchst du weiter ganze Packungen ein, aber einzelne Rollen aus. Bestand, Mindest- und Höchstbestand zählen dann in Rollen, und auf die Einkaufsliste kommen passend viele Packungen. Beim Umstellen erinnert dich die App, Mindest- und Höchstmenge anzupassen.</li><li><b>Foto:</b> Nach dem Fotografieren erkennt die App den Artikel und schlägt einen Ausschnitt ohne Hintergrund vor. Passt der Rahmen nicht, verschiebst du die Ecken. „Ganzes Foto“ übernimmt das Bild ungeschnitten.</li><li><b>Buchungsverlauf:</b> zeigt jede Ein- und Ausbuchung dieses Artikels mit Datum und Uhrzeit.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
  ${sec('Die Einkaufsliste',`<ul><li>Die Liste ist nach Läden sortiert. Es erscheinen nur Läden, für die gerade etwas draufsteht. Artikel ohne Laden stehen unter „Sonstiges“.</li><li>Über den Button oben rechts setzt du etwas direkt auf die Liste, auch Artikel, die du noch nicht im Vorrat hast.</li><li><b>Im Laden:</b> Tippe einen Artikel an, wenn er im Wagen liegt. Er wird grün. Ein zweiter Tipp nimmt ihn wieder raus.</li><li><b>Zu Hause:</b> Tippe unten auf „Einkauf einlagern“. Die App geht die grünen Artikel nacheinander durch. Du kannst Preis und MHD ergänzen und mit „Übernehmen“ einbuchen oder einen Artikel überspringen.</li></ul>`)}
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
@@ -834,7 +843,54 @@ async function delItem(id){
 /* ---------- Fotos ---------- */
 const photoInput=document.createElement('input');photoInput.type='file';photoInput.accept='image/*';photoInput.style.display='none';document.body.appendChild(photoInput);
 let photoCb=null;
-photoInput.addEventListener('change',async()=>{const f=photoInput.files[0];photoInput.value='';if(!f||!photoCb)return;try{const url=await shrink(f);const id=uid();photos[id]=url;await dbPut('photos',id,url);photoCb(id);}catch(e){showToast('Das Foto konnte nicht geladen werden');}});
+photoInput.addEventListener('change',async()=>{const f=photoInput.files[0];photoInput.value='';if(!f||!photoCb)return;const cb=photoCb;
+ let img;try{img=await loadImg(f);}catch(e){showToast('Das Foto konnte nicht geladen werden');return;}
+ openCropper(img,async r=>{if(!r)return;try{const url=cropToJpeg(img,r);const id=uid();photos[id]=url;await dbPut('photos',id,url);cb(id);}catch(e){showToast('Das Foto konnte nicht gespeichert werden');}});
+});
+function cropToJpeg(img,r){const m=900,s=Math.min(1,m/Math.max(r.w,r.h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.w*s));c.height=Math.max(1,Math.round(r.h*s));c.getContext('2d').drawImage(img,r.x,r.y,r.w,r.h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.8);}
+/* Artikel automatisch erkennen: Hintergrundfarbe vom Bildrand schätzen, alles deutlich Abweichende ist der Artikel */
+function autoBox(img){try{
+ const W=img.naturalWidth,H=img.naturalHeight,sc=Math.min(1,240/Math.max(W,H));const w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+ const bw=Math.max(2,Math.round(Math.min(w,h)*.04));const isB=(i,j)=>i<bw||j<bw||i>=w-bw||j>=h-bw;
+ const R=[],G=[],B=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(isB(i,j)){const k=(j*w+i)*4;R.push(d[k]);G.push(d[k+1]);B.push(d[k+2]);}
+ const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1];};const br=med(R),bgc=med(G),bb=med(B);
+ const dist=k=>Math.abs(d[k]-br)+Math.abs(d[k+1]-bgc)+Math.abs(d[k+2]-bb);
+ const bd=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(isB(i,j))bd.push(dist((j*w+i)*4));bd.sort((p,q)=>p-q);
+ const thr=Math.max(45,bd[Math.floor(bd.length*.9)]*1.3);
+ const rows=new Array(h).fill(0),cols=new Array(w).fill(0);
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(dist((j*w+i)*4)>thr){rows[j]++;cols[i]++;}
+ const rmin=Math.max(2,w*.04),cmin=Math.max(2,h*.04);
+ const first=(a,m)=>a.findIndex(v=>v>m),last=(a,m)=>{for(let k=a.length-1;k>=0;k--)if(a[k]>m)return k;return -1;};
+ let y0=first(rows,rmin),y1=last(rows,rmin),x0=first(cols,cmin),x1=last(cols,cmin);
+ if(y0<0||x0<0)return null;const area=(x1-x0+1)*(y1-y0+1);if(area>w*h*.92||area<w*h*.03)return null;
+ const pad=Math.round(Math.max(w,h)*.03);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+ return{x:x0/sc,y:y0/sc,w:Math.min(W-x0/sc,(x1-x0+1)/sc),h:Math.min(H-y0/sc,(y1-y0+1)/sc)};
+}catch(e){return null;}}
+/* Zuschneide-Ansicht mit verschiebbaren Ecken */
+function openCropper(img,cb){
+ const W=img.naturalWidth,H=img.naturalHeight;const auto=autoBox(img);let r=auto||{x:0,y:0,w:W,h:H};
+ const ov=document.createElement('div');ov.id='cropper';
+ ov.innerHTML=`<div class="chint">${auto?'Artikel erkannt. Passt der Rahmen? Sonst die Ecken verschieben.':'Rahmen um den Artikel ziehen, dazu die Ecken verschieben.'}</div><div class="cwrap"><img alt=""><div class="crect"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div><div class="cbar"><button class="btn" data-c="cancel">Abbrechen</button><button class="btn" data-c="full">Ganzes Foto</button><button class="btn green" data-c="ok">Übernehmen</button></div>`;
+ document.body.appendChild(ov);
+ const im=ov.querySelector('img'),rect=ov.querySelector('.crect'),wrap=ov.querySelector('.cwrap');
+ const geom=()=>{const b=im.getBoundingClientRect(),wb=wrap.getBoundingClientRect();return{ox:b.left-wb.left,oy:b.top-wb.top,s:b.width/W};};
+ const draw=()=>{const g=geom();rect.style.left=(g.ox+r.x*g.s)+'px';rect.style.top=(g.oy+r.y*g.s)+'px';rect.style.width=(r.w*g.s)+'px';rect.style.height=(r.h*g.s)+'px';};
+ im.onload=draw;im.src=img.src;if(im.complete)requestAnimationFrame(draw);
+ const onRs=()=>draw();window.addEventListener('resize',onRs);
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ rect.addEventListener('pointerdown',e=>{e.preventDefault();const hd=e.target.dataset.h||'move';const g=geom();const sx=e.clientX,sy=e.clientY,r0=Object.assign({},r),min=40/g.s;
+  rect.setPointerCapture(e.pointerId);
+  const mv=ev=>{const dx=(ev.clientX-sx)/g.s,dy=(ev.clientY-sy)/g.s;let{x,y,w,h}=r0;
+   if(hd==='move'){x=clamp(x+dx,0,W-w);y=clamp(y+dy,0,H-h);}
+   else{if(hd.includes('w')){const nx=clamp(x+dx,0,x+w-min);w+=x-nx;x=nx;}if(hd.includes('e'))w=clamp(w+dx,min,W-x);
+    if(hd.includes('n')){const ny=clamp(y+dy,0,y+h-min);h+=y-ny;y=ny;}if(hd.includes('s'))h=clamp(h+dy,min,H-y);}
+   r={x,y,w,h};draw();};
+  const up=()=>{rect.removeEventListener('pointermove',mv);rect.removeEventListener('pointerup',up);rect.removeEventListener('pointercancel',up);};
+  rect.addEventListener('pointermove',mv);rect.addEventListener('pointerup',up);rect.addEventListener('pointercancel',up);});
+ ov.querySelector('.cbar').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;window.removeEventListener('resize',onRs);ov.remove();
+  if(b.dataset.c==='ok')cb(r);else if(b.dataset.c==='full')cb({x:0,y:0,w:W,h:H});else cb(null);};
+}
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file);const img=new Image();img.onload=()=>{const m=900;let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,m/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.75));};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('Bild'));};img.src=u;});}
 function gcPhotos(){const used=new Set(S.items.map(i=>i.photo).filter(Boolean));for(const k of Object.keys(photos)){if(!used.has(k)){delete photos[k];dbDel('photos',k).catch(()=>{});}}}
 
