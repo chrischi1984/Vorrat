@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
 <title>Vorrat</title>
-<meta name="claude:search" content="Eine Vorrats-App fürs Handy: Lebensmittel und Haushaltsartikel nach Lagerorten wie Kühlschrank, TK, Kammer und Bad erfassen, mit grünem Plus ein- und rotem Minus ausbuchen oder per Foto den Barcode erkennen lassen. Artikel erscheinen als Foto-Kacheln mit Anzahl, Details zeigen EAN, Preis-Historie, MHD, Kaufort und Mindest-/Höchstbestand. Eine Einkaufsliste nach Läden füllt sich automatisch, Eine MHD-Übersicht trennt frische und haltbare Artikel und warnt rechtzeitig vor Ablauf. Hell- und Dunkelmodus und Sicherung inklusive.">
+<meta name="claude:search" content="Eine Vorrats-App fürs Handy: Lebensmittel und Haushaltsartikel nach Lagerorten wie Kühlschrank, TK, Kammer und Bad erfassen, mit grünem Plus ein- und rotem Minus ausbuchen oder per Kamera den Barcode erkennen lassen. Artikel erscheinen als Foto-Kacheln mit Anzahl, Details zeigen EAN, Preis-Historie, MHD, Kaufort und Mindest-/Höchstbestand. Eine Einkaufsliste nach Läden füllt sich automatisch, Eine MHD-Übersicht trennt frische und haltbare Artikel und warnt rechtzeitig vor Ablauf. Hell- und Dunkelmodus und Sicherung inklusive.">
 
 <style>
 :root{--bg:#d6e8fb;--card:#ffffff;--card2:#eef4fb;--text:#111418;--muted:#5b6675;--line:#c9d8ea;--accent:#1d5fa8;--onaccent:#fff;--green:#1f9d55;--red:#d33a3a;--greenbg:#d3f2df;--warnbg:#fff1c9;--badbg:#ffdcdc;--shadow:0 1px 3px rgba(20,40,80,.12)}
@@ -463,10 +463,13 @@ function openAddSheet(mode,ctx,ean){
 /* Live-Scanner: erkennt den Barcode automatisch, ohne Foto */
 let scanStream=null,scanTimer=null;
 function stopStream(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null;}}
-function closeScanner(){clearTimeout(scanTimer);stopStream();const o=document.getElementById('scanner');if(o)o.remove();}
-/* Barcode lesen: über die Foto-Kamera des iPhones, dafür fragt iOS nicht jedes Mal nach der Kamera-Erlaubnis */
-function scanBarcode(cb){photoScan(cb);}
-/* Live-Scanner (derzeit nicht genutzt, weil iOS bei Web-Apps jedes Mal nach der Kamera fragt) */
+let idleTimer=null;
+function closeScanner(){clearTimeout(scanTimer);const o=document.getElementById('scanner');if(o){const vd=o.querySelector('video');if(vd)vd.srcObject=null;o.remove();}clearTimeout(idleTimer);if(scanStream)idleTimer=setTimeout(stopStream,120000);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(idleTimer);closeScanner();stopStream();}});
+const streamLive=()=>scanStream&&scanStream.getVideoTracks().some(t=>t.readyState==='live');
+/* Barcode lesen: Live-Kamera erkennt den Code automatisch. Die Kamera bleibt nach einem Scan 2 Minuten bereit,
+   damit iOS beim nächsten Scan nicht erneut fragt; im Hintergrund wird sie sofort beendet. */
+function scanBarcode(cb){liveScan(cb);}
 function liveScan(cb){
  closeScanner();
  const ov=document.createElement('div');ov.id='scanner';
@@ -480,9 +483,10 @@ function liveScan(cb){
  const camFail=()=>{hint.textContent='Die Kamera ist hier nicht verfügbar. Erlaube den Kamerazugriff für Safari, oder fotografiere den Barcode bzw. tippe die Nummer ein.';const bar=ov.querySelector('#sBar');bar.insertAdjacentHTML('afterbegin','<button class="btn green" data-s="photo">Barcode fotografieren</button>');};
  (async()=>{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail();return;}
-  try{scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});}
-  catch(e){if(alive())camFail();return;}
-  if(!alive()){stopStream();return;}
+  clearTimeout(idleTimer);
+  if(!streamLive()){stopStream();try{scanStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});}
+  catch(e){if(alive())camFail();return;}}
+  if(!alive())return;
   video.srcObject=scanStream;try{await video.play();}catch(e){}
   hint.textContent='Barcode nah vor die Kamera halten';
   let detector=null;
