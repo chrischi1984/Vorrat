@@ -105,6 +105,8 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:1.2rem 1.2rem 0 0;padding:1.1rem 1rem calc(1rem + env(safe-area-inset-bottom))}
 .sheet h2{margin:.1rem 0 .9rem;font-size:1.2rem}
+.backdrop.kb{align-items:flex-start;top:var(--vvt,0px);bottom:auto;height:var(--vvh,100vh)}
+.backdrop.kb .sheet{border-radius:0 0 1.2rem 1.2rem;padding-top:calc(env(safe-area-inset-top) + .8rem);max-height:calc(var(--vvh,100vh) - .4rem)}
 .sheet p{margin:.2rem 0 .9rem}
 .muted{color:var(--muted);font-size:.9rem}
 .list{background:var(--card);border-radius:1rem;overflow:hidden;box-shadow:var(--shadow);margin-bottom:.8rem}
@@ -217,7 +219,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.29';
+const APP_VERSION='1.32';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -338,8 +340,11 @@ function vHome(){
 function vLoc(v){
  const l=S.locations.find(x=>x.id===v.id);
  const its=S.items.filter(i=>i.locationId===l.id).sort(byName);
- return header(l.name,{back:true,actions:topActions()})+`<main>${its.length?`<div class="grid">${its.map(tileHTML).join('')}</div>`:`<div class="empty">Noch keine Artikel in „${esc(l.name)}“.<br>Tippe unten auf das grüne Plus.</div>`}</main>`+fabs(true);
+ const fix=its.filter(hasStockRule),rest=its.filter(i=>!hasStockRule(i));
+ const grp=(t,a)=>a.length?`<div class="sec">${t} <span style="text-transform:none;letter-spacing:0">(${a.length})</span></div><div class="grid">${a.map(tileHTML).join('')}</div>`:'';
+ return header(l.name,{back:true,actions:topActions()})+`<main>${its.length?grp('Mit Mindest-/Höchstbestand',fix)+grp('Ohne festen Bestand',rest):`<div class="empty">Noch keine Artikel in „${esc(l.name)}“.<br>Tippe unten auf das grüne Plus.</div>`}</main>`+fabs(true);
 }
+const hasStockRule=it=>(it.min!=null&&it.min!=='')||(it.max!=null&&it.max!=='');
 function tileHTML(it){const c=count(it);return `<button class="tile${c?'':' zero'}" data-act="openitem" data-id="${it.id}">${thumbHTML(it)}<div class="tn">${esc(it.name)}</div><div class="tr"><span class="tm">${esc(it.menge||'')}</span><span class="tc">${cntTxt(it,c)}</span></div></button>`;}
 /* ---------- Screen 3: Artikeldetails ---------- */
 function vItem(v){
@@ -418,6 +423,8 @@ function validate(d){
 /* Gleicher Artikel nur bei gleicher Packungsgröße und gleichem Barcode */
 const normM=m=>{const a=parseAmount(m);return a?a.dim+':'+Math.round(a.val*1e6):String(m||'').toLowerCase().replace(/\s+/g,'').replace(',','.');};
 function sizeConflict(it,menge,ean){const m0=(it.menge||'').trim(),m1=(menge||'').trim(),e0=(it.ean||'').trim(),e1=(ean||'').trim();return (m0&&m1&&normM(m0)!==normM(m1))||(e0&&e1&&e0!==e1);}
+/* Andere Packungsgröße desselben Artikels (gleicher Name, gleicher Lagerort) als Hauptartikel zum Verknüpfen */
+function linkTarget(d){if(d.linkTo)return item(d.linkTo);const n=String(d.name||'').trim().toLowerCase();return S.items.find(i=>i.locationId===d.locationId&&i.name.trim().toLowerCase()===n&&sizeConflict(i,d.menge,d.ean))||null;}
 function findSame(name,locId,menge,ean){const n=String(name||'').trim().toLowerCase();return S.items.find(i=>(!locId||i.locationId===locId)&&i.name.trim().toLowerCase()===n&&!sizeConflict(i,menge,ean))||null;}
 function applyMaster(it,d){
  const oldP=pcs(it);let newP=null;
@@ -431,9 +438,12 @@ function commitBook(d){
  const name=d.name.trim();
  let it=d.itemId?item(d.itemId):null;
  if(!it&&!d.forceNew)it=findSame(name,d.locationId,d.menge,d.ean);
- if(!it){it={id:uid(),name,menge:'',ean:'',locationId:d.locationId,storeId:null,min:null,max:null,photo:null,prices:[],batches:[],created:Date.now()};S.items.push(it);}
+ let linkedTo=null;
+ if(!it){const lt=linkTarget(d);it={id:uid(),name,menge:'',ean:'',locationId:d.locationId,storeId:null,min:null,max:null,photo:null,prices:[],batches:[],created:Date.now()};S.items.push(it);
+  if(lt&&lt.id!==it.id){lt.linked=[...(lt.linked||[]).filter(x=>x!==it.id),it.id];d.min='';d.max='';linkedTo=lt;}}
  applyMaster(it,d);
  const q=pcs(it)?qty*pcs(it).n:qty;
+ d._linkedTo=linkedTo?linkedTo.name:null;
  const nb={id:uid(),qty:q,mhd:d.mhd||null,added:today()};it.batches.push(nb);if(d.mhd)it.hadMhd=true;logAdd(it,'in',q,{bid:nb.id});
  const p=parsePrice(d.price);
  if(p!=null){const st=storeObj(d.storeId);it.prices.push({p,date:today(),storeId:d.storeId||null,storeName:st?st.name:''});}
@@ -454,11 +464,11 @@ function submitForm(v){
   const nm=String(d.name).trim().toLowerCase();
   const isNew=!d.itemId&&(d.forceNew||!findSame(nm,d.locationId,d.menge,d.ean));
   const mn=numDec(d.min),mx=numDec(d.max);
-  if(isNew&&(mn==null||mx==null)){stockWarn(v,mn==null);return;}
+  if(isNew&&(mn==null||mx==null)&&!linkTarget(d)){stockWarn(v,mn==null);return;}
  }
  const it=commitBook(d);if(!it)return;persist();
  if(v.mode==='stow'){stowDone++;advanceStow(v);return;}
- stack.pop();render();showToast(`${parseInt(d.qty,10)}× ${it.name} eingebucht`);
+ stack.pop();render();showToast(d._linkedTo?`Als eigene Packungsgröße angelegt und mit „${d._linkedTo}“ verknüpft`:`${parseInt(d.qty,10)}× ${it.name} eingebucht`,null,d._linkedTo?5000:null);
 }
 
 /* ---------- Suche ---------- */
@@ -558,7 +568,7 @@ function vHelp(){
  <p><b>Unten</b> sind vier runde Buttons: die blaue <b>Kamera</b> zum Einbuchen per Barcode, das grüne <b>Plus</b> zum Einbuchen, das rote <b>Minus</b> zum Ausbuchen und rechts der blaue <b>Einkaufswagen</b> für die Einkaufsliste. Die rote Zahl am Wagen zeigt, wie viele Artikel auf der Liste stehen.</p>
  <p>Ziehst du die Startseite nach unten und lässt los, lädt die App neu. So holst du dir auch neue Versionen.</p>`,true)}
  ${sec('Einbuchen (grünes Plus)',`<ul><li>Tippe auf das grüne Plus und gib ein, was du einbuchst, zum Beispiel „Mais“. Kennt die App den Artikel schon, schlägt sie ihn vor.</li><li>Wähle die Anzahl und den Lagerort. Bist du schon in einem Lagerort, entfällt diese Frage.</li><li>Mit „Weiter“ öffnet sich die Artikelseite. Dort kannst du Preis, MHD, Kaufort, Foto und mehr ergänzen, musst es aber nicht. Mit „Einbuchen“ speicherst du.</li></ul>
- <p>Gibst du bei einem vorhandenen Artikel eine andere Menge oder einen anderen Barcode ein, zum Beispiel 500 ml statt 250 ml, fragt die App, ob das eine andere Packungsgröße ist, und legt sie auf Wunsch als eigenen Artikel an.</p><p>Buchst du einen Artikel ein, bei dem bisher ein MHD erfasst wurde, und lässt das MHD diesmal leer, warnt dich die App, dass das MHD fehlt.</p><p>Legst du einen neuen Artikel ohne Mindest- oder Höchstbestand an, weist die App dich darauf hin, dass er dann nicht automatisch auf die Einkaufsliste kommt.</p>`)}
+ <p>Gibst du bei einem vorhandenen Artikel eine andere Menge oder einen anderen Barcode ein, zum Beispiel 500 ml statt 250 ml, fragt die App, ob das eine andere Packungsgröße ist, und legt sie auf Wunsch als eigenen Artikel an. Der neue Artikel wird automatisch mit dem vorhandenen verknüpft, sodass Mindest- und Höchstbestand für beide Größen zusammen gelten.</p><p>Buchst du einen Artikel ein, bei dem bisher ein MHD erfasst wurde, und lässt das MHD diesmal leer, warnt dich die App, dass das MHD fehlt.</p><p>Legst du einen neuen Artikel ohne Mindest- oder Höchstbestand an, weist die App dich darauf hin, dass er dann nicht automatisch auf die Einkaufsliste kommt.</p>`)}
  ${sec('Einbuchen per Barcode (blaue Kamera)',`<ul><li>Tippe auf die blaue Kamera und halte den Strichcode nah vor die Kamera. Die App erkennt ihn von selbst.</li><li><b>Bekannter Artikel:</b> Die Artikelseite öffnet sich fertig ausgefüllt. Du trägst nur noch Anzahl und MHD ein.</li><li><b>Neuer Barcode:</b> Die Nummer steht schon drin. Gib den Namen ein und wähle den Lagerort. Ab dann merkt sich die App den Artikel unter diesem Barcode.</li><li><b>Oben links</b> im Scanner wählst du, ob du ein- oder ausbuchst: Ein Tipp auf das grüne Plus macht daraus ein rotes Minus und umgekehrt. Im Ausbuch-Modus fragt die App nach dem Scan nur noch nach der Anzahl. Die App merkt sich deine letzte Wahl für das nächste Mal.</li><li>Ist es zu dunkel, schaltest du mit dem <b>Blitz-Button</b> unten in der Mitte die Lampe des iPhones ein und aus.</li><li>Klappt das Scannen nicht, kannst du die Nummer unter dem Strichcode auch eintippen.</li></ul>
  <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
  ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
@@ -584,9 +594,9 @@ function vMhd(){
  return header('MHD-Übersicht',{back:true})+`<main>${all.length?sec('Frische Artikel','Höchstens 3 Monate haltbar beim Einbuchen · Hinweis 1 Tag vorher',all.filter(e=>e.fresh))+sec('Haltbare Artikel','Länger als 3 Monate haltbar beim Einbuchen · Hinweis 2 Wochen vorher',all.filter(e=>!e.fresh)):'<div class="empty">Noch keine Artikel mit MHD.<br>Das MHD trägst du beim Einbuchen ein.</div>'}${secNo}</main>`;
 }
 function sizeWarn(v,ex){const d=v.d;const mDiff=(ex.menge||'').trim()&&(d.menge||'').trim()&&normM(ex.menge)!==normM(d.menge);
- const sh=openSheet(`<h2>Andere Packungsgröße?</h2><p>${mDiff?`„${esc(ex.name)}“ ist mit <b>${esc(ex.menge)}</b> gespeichert, du hast <b>${esc(d.menge)}</b> eingegeben.`:`„${esc(ex.name)}“ hat einen anderen Barcode gespeichert.`} Unterschiedliche Größen sollten eigene Artikel sein, sonst stimmt der Bestand nicht mehr.</p><button class="btn primary" data-x="new">Als neuen Artikel anlegen</button><button class="btn" data-x="change">Bestehenden Artikel ändern</button><button class="btn" data-x="no">Zurück</button>`);
+ const sh=openSheet(`<h2>Andere Packungsgröße?</h2><p>${mDiff?`„${esc(ex.name)}“ ist mit <b>${esc(ex.menge)}</b> gespeichert, du hast <b>${esc(d.menge)}</b> eingegeben.`:`„${esc(ex.name)}“ hat einen anderen Barcode gespeichert.`} Unterschiedliche Größen sollten eigene Artikel sein, sonst stimmt der Bestand nicht mehr.</p><button class="btn primary" data-x="new">Als neuen Artikel anlegen</button><div class="hint" style="margin:.3rem .2rem .2rem">Er wird automatisch mit „${esc(ex.name)}“ verknüpft, der Bestand zählt also zusammen.</div><button class="btn" data-x="change">Bestehenden Artikel ändern</button><button class="btn" data-x="no">Zurück</button>`);
  sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;closeSheet();
-  if(x.dataset.x==='new'){d.itemId=null;d.forceNew=true;v.sizeOk=true;v.skipStockWarn=false;submitForm(v);}
+  if(x.dataset.x==='new'){d.linkTo=ex.id;d.itemId=null;d.forceNew=true;v.sizeOk=true;v.skipStockWarn=false;submitForm(v);}
   else if(x.dataset.x==='change'){v.sizeOk=true;submitForm(v);}};
 }
 function mhdWarn(v){
@@ -1097,6 +1107,12 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if
  addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.max(0,e.touches[0].clientY-y0);const d=Math.min(dy*.5,80);ind.style.transform=`translate(-50%,${d}px) rotate(${dy*2}deg)`;ind.style.opacity=Math.min(1,dy/80);ind.classList.toggle('ready',dy>130);},{passive:true});
  addEventListener('touchend',()=>{if(y0==null)return;const doIt=dy>130;y0=null;if(doIt){ind.style.transform='translate(-50%,40px)';ind.classList.add('spin');setTimeout(()=>location.reload(),300);}else reset();},{passive:true});
  addEventListener('touchcancel',()=>{y0=null;reset();},{passive:true});
+})();
+/* ---------- Tastatur: Fenster mit Eingabefeld nach oben holen, damit die Treffer sichtbar bleiben ---------- */
+(function(){
+ const setVV=()=>{const vv=window.visualViewport;const r=document.documentElement.style;r.setProperty('--vvh',(vv?vv.height:innerHeight)+'px');r.setProperty('--vvt',(vv?vv.offsetTop:0)+'px');};
+ setVV();if(window.visualViewport){visualViewport.addEventListener('resize',setVV);visualViewport.addEventListener('scroll',setVV);}addEventListener('resize',setVV);
+ document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.closest)return;const bd=t.closest('.backdrop');if(!bd)return;if(t.tagName==='INPUT'&&!/^(date|checkbox|radio|file|number)$/.test(t.type)){bd.classList.add('kb');setVV();const sh=bd.querySelector('.sheet');if(sh)sh.scrollTop=0;}});
 })();
 /* ---------- Start ---------- */
 (async function init(){
