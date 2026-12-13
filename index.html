@@ -25,7 +25,7 @@ svg{display:block}
 header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:.5rem;padding:calc(env(safe-area-inset-top) + .6rem) 1rem .6rem}
 header h1{flex:1;font-size:1.35rem;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acts{display:flex;gap:.4rem;flex:none}html.fs-l header.home{flex-wrap:wrap}html.fs-l header.home h1{flex-basis:100%}
-.bar{height:.4rem;border-radius:.2rem;background:var(--red);margin-top:.3rem}.tiles{display:flex;gap:.6rem;margin-bottom:.8rem}.tiles>div{flex:1;background:var(--card);border-radius:1rem;padding:.8rem;box-shadow:var(--shadow)}.tiles b{display:block;font-size:1.5rem}.tiles small{color:var(--muted)}.acts .iconbtn{width:2.4rem;height:2.4rem}.acts .iconbtn svg{width:1.2rem;height:1.2rem}
+.bar{height:.4rem;border-radius:.2rem;background:var(--red);margin-top:.3rem}.sv{width:3.4rem;text-align:right;font-weight:800;font-size:1.05rem;flex:none}.scope{margin:0 .3rem .5rem;font-size:.9rem}.li.corr{opacity:.55}.hbtn{border:0;background:var(--card);color:var(--accent);font:inherit;font-weight:700;font-size:.85rem;padding:.55rem .8rem;border-radius:1.2rem;box-shadow:var(--shadow);flex:none}.tiles{display:flex;gap:.6rem;margin-bottom:.8rem}.tiles>div{flex:1;background:var(--card);border-radius:1rem;padding:.8rem;box-shadow:var(--shadow)}.tiles b{display:block;font-size:1.5rem}.tiles small{color:var(--muted)}.acts .iconbtn{width:2.4rem;height:2.4rem}.acts .iconbtn svg{width:1.2rem;height:1.2rem}
 
 .helpsec{background:var(--card);border-radius:1rem;box-shadow:var(--shadow);margin-bottom:.6rem;overflow:hidden}
 .helpsec summary{list-style:none;cursor:pointer;padding:1rem;font-weight:700;display:flex;justify-content:space-between;align-items:center}
@@ -217,7 +217,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.26';
+const APP_VERSION='1.29';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -291,7 +291,7 @@ function mhdEntries(){const t=today(),out=[];for(const it of S.items)for(const g
 const dueCount=()=>mhdEntries().filter(e=>e.due).length;
 const leftText=n=>n<-1?`seit ${-n} Tagen abgelaufen`:n===-1?'seit gestern abgelaufen':n===0?'läuft heute ab':n===1?'noch 1 Tag':`noch ${n} Tage`;
 /* Buchungsprotokoll: jede Ein- und Ausbuchung mit Zeitpunkt; 'who' wird später mit Benutzerkonten gefüllt */
-function logAdd(it,type,qty){S.log.push({id:uid(),t:Date.now(),itemId:it.id,name:it.name,menge:it.menge||'',type,qty,who:null});}
+function logAdd(it,type,qty,extra){S.log.push(Object.assign({id:uid(),t:Date.now(),itemId:it.id,name:it.name,menge:it.menge||'',type,qty,who:null},extra||{}));}
 const isoLocal=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmtDT=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr';
 const storeLabel=p=>{const s=storeObj(p.storeId);return s?s.name:(p.storeName||'');};
@@ -315,7 +315,7 @@ function render(){
  let v=cur();
  while(stack.length>1&&((v.v==='item'&&!item(v.id))||(v.v==='loc'&&!S.locations.find(l=>l.id===v.id)))){stack.pop();v=cur();}
  let h='';
- switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'stats':h=vStats(v);break;case 'form':h=vForm(v);break;}
+ switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'stats':h=vStats(v);break;case 'journal':h=vJournal(v);break;case 'form':h=vForm(v);break;}
  $('#app').innerHTML=h;
 }
 function header(title,opt){opt=opt||{};return `<header class="top${opt.ver?' home':''}">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}${opt.ver?` <small class="ver">V${APP_VERSION}</small>`:''}</h1>${opt.actions||''}</header>`;}
@@ -375,7 +375,13 @@ function vItem(v){
 }
 /* ---------- Formular (Einbuchen / Bearbeiten / Einlagern) ---------- */
 function draftFrom(it,extra){return Object.assign({itemId:it?it.id:null,name:it?it.name:'',cat:it?it.cat||'':'',menge:it?it.menge||'':'',ean:it?it.ean||'':'',locationId:it?it.locationId:S.locations[0].id,storeId:it?(it.storeId||''):'',min:it&&it.min!=null?it.min:'',max:it&&it.max!=null?it.max:'',unit:unitOf(it),pmode:pcs(it)?'p':'w',pn:pcs(it)?pcs(it).n:'',plabel:pcs(it)?pcs(it).label:'',photo:it?it.photo:null,qty:1,price:'',mhd:''},extra||{});}
-function readForm(v){document.querySelectorAll('#app [data-f]').forEach(el=>{v.d[el.dataset.f]=el.value;});}
+const M_UNITS=[['g','g'],['kg','kg'],['ml','ml'],['l','l'],['Stück','Stück']];
+/* "500 ml" -> {v:'500',u:'ml'}; nicht zerlegbare Angaben (z. B. "6 x 0,33 l") bleiben als Text erhalten */
+function splitM(m){const r=String(m||'').trim().match(/^(\d+(?:[.,]\d+)?)\s*(g|gr|kg|ml|l|ltr|liter|stück|stk|st)\.?$/i);if(!r)return null;const u=r[2].toLowerCase();
+ const map={g:'g',gr:'g',kg:'kg',ml:'ml',l:'l',ltr:'l',liter:'l','stück':'Stück',stk:'Stück',st:'Stück'};return{v:r[1].replace('.',','),u:map[u]};}
+function prepMenge(d){if(d.mval!==undefined)return;const p=splitM(d.menge);if(p){d.mval=p.v;d.munit=p.u;d.mlegacy=false;}else{d.mval='';d.munit='g';d.mlegacy=!!String(d.menge||'').trim();}}
+function readForm(v){document.querySelectorAll('#app [data-f]').forEach(el=>{v.d[el.dataset.f]=el.value;});
+ const d=v.d;if(d.mval!==undefined){const val=String(d.mval||'').trim().replace('.',',');if(val)d.menge=val+' '+(d.munit||'g');else if(!d.mlegacy)d.menge='';}}
 function vForm(v){
  const d=v.d,book=v.mode!=='edit',it=d.itemId?item(d.itemId):null,lp=it&&lastPrice(it);
  const title=v.mode==='edit'?'Artikel bearbeiten':v.mode==='stow'?'Einlagern':'Einbuchen';
@@ -387,7 +393,7 @@ function vForm(v){
  return header(title,{back:v.mode!=='stow'})+`<main>${v.mode==='stow'?`<div class="progress">Artikel ${v.qi+1} von ${v.queue.length} · Preis und MHD kannst du ergänzen, musst du aber nicht.</div>`:''}<div class="card">
  <label class="f"><span>Name</span><input data-f="name" value="${esc(d.name)}" autocomplete="off"></label>
  <div class="f"><span class="lbl">Kategorie</span><div class="inrow"><input data-f="cat" list="catlist" value="${esc(d.cat||'')}" placeholder="z. B. Nudeln" autocomplete="off">${d.ean?'<button class="mini" data-act="fetchcat" style="padding:0 .7rem">Abrufen</button>':''}</div><datalist id="catlist">${[...new Set(S.items.map(i=>i.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de')).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
- <label class="f"><span>Menge (pro Artikel)</span><input data-f="menge" value="${esc(d.menge)}" placeholder="z. B. 400 g oder 1 l" autocomplete="off"></label>
+ ${(prepMenge(d),'')}<div class="f"><span class="lbl">Menge (pro Artikel)</span><div class="inrow"><input data-f="mval" inputmode="decimal" value="${esc(d.mval)}" placeholder="z. B. 400" autocomplete="off"><select data-f="munit" style="flex:0 0 6.4rem">${M_UNITS.map(o=>`<option value="${o[0]}"${d.munit===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></div>${d.mlegacy?`<div class="hint">Bisher eingetragen: „${esc(d.menge)}“. Gibst du links eine Zahl ein, wird das ersetzt.</div>`:''}</div>
  <label class="f"><span>Ausbuchen in</span><select data-f="pmode"><option value="w"${d.pmode!=='p'?' selected':''}>ganzem Artikel</option><option value="p"${d.pmode==='p'?' selected':''}>Einzelteilen (z. B. Rollen)</option></select></label>
  ${d.pmode==='p'?`<div class="two"><label class="f"><span>Inhalt je Packung</span><input data-f="pn" type="number" inputmode="numeric" min="1" value="${esc(d.pn)}" placeholder="z. B. 10"></label><label class="f"><span>Bezeichnung</span><input data-f="plabel" value="${esc(d.plabel)}" placeholder="z. B. Rollen" autocomplete="off"></label></div>`:''}
  ${book?`<label class="f"><span>${d.pmode==='p'?'Anzahl Packungen einbuchen':'Anzahl einbuchen'}</span>${stepper('qty',d.qty,1)}</label>`:''}
@@ -409,6 +415,10 @@ function validate(d){
  if(mn!=null&&mx!=null&&mx<mn){showToast('Der Höchstbestand muss mindestens so hoch sein wie der Mindestbestand');return false;}
  return true;
 }
+/* Gleicher Artikel nur bei gleicher Packungsgröße und gleichem Barcode */
+const normM=m=>{const a=parseAmount(m);return a?a.dim+':'+Math.round(a.val*1e6):String(m||'').toLowerCase().replace(/\s+/g,'').replace(',','.');};
+function sizeConflict(it,menge,ean){const m0=(it.menge||'').trim(),m1=(menge||'').trim(),e0=(it.ean||'').trim(),e1=(ean||'').trim();return (m0&&m1&&normM(m0)!==normM(m1))||(e0&&e1&&e0!==e1);}
+function findSame(name,locId,menge,ean){const n=String(name||'').trim().toLowerCase();return S.items.find(i=>(!locId||i.locationId===locId)&&i.name.trim().toLowerCase()===n&&!sizeConflict(i,menge,ean))||null;}
 function applyMaster(it,d){
  const oldP=pcs(it);let newP=null;
  if(d.pmode==='p'){newP={n:Math.max(1,parseInt(d.pn,10)||1),label:String(d.plabel||'').trim()||'Stück'};}
@@ -420,11 +430,11 @@ function commitBook(d){
  if(!(qty>0)){showToast('Bitte eine Anzahl angeben');return null;}
  const name=d.name.trim();
  let it=d.itemId?item(d.itemId):null;
- if(!it)it=S.items.find(i=>i.locationId===d.locationId&&i.name.trim().toLowerCase()===name.toLowerCase());
+ if(!it&&!d.forceNew)it=findSame(name,d.locationId,d.menge,d.ean);
  if(!it){it={id:uid(),name,menge:'',ean:'',locationId:d.locationId,storeId:null,min:null,max:null,photo:null,prices:[],batches:[],created:Date.now()};S.items.push(it);}
  applyMaster(it,d);
  const q=pcs(it)?qty*pcs(it).n:qty;
- it.batches.push({id:uid(),qty:q,mhd:d.mhd||null,added:today()});if(d.mhd)it.hadMhd=true;logAdd(it,'in',q);
+ const nb={id:uid(),qty:q,mhd:d.mhd||null,added:today()};it.batches.push(nb);if(d.mhd)it.hadMhd=true;logAdd(it,'in',q,{bid:nb.id});
  const p=parsePrice(d.price);
  if(p!=null){const st=storeObj(d.storeId);it.prices.push({p,date:today(),storeId:d.storeId||null,storeName:st?st.name:''});}
  delete S.cart[it.id];delete S.extra[it.id];
@@ -434,14 +444,15 @@ function submitForm(v){
  const d=v.d;if(!validate(d))return;
  if(!d.locationId){showToast('Bitte noch den Lagerort wählen');return;}
  if(v.mode==='edit'){applyMaster(item(d.itemId),d);persist();back();showToast('Gespeichert');return;}
+ if(v.mode!=='edit'&&!v.sizeOk&&d.itemId){const ex=item(d.itemId);if(ex&&sizeConflict(ex,d.menge,d.ean)){sizeWarn(v,ex);return;}}
  if(v.mode!=='edit'&&!v.skipMhdWarn&&!d.mhd){
   const nm=String(d.name).trim().toLowerCase();
-  const ex=d.itemId?item(d.itemId):S.items.find(i=>i.locationId===d.locationId&&i.name.trim().toLowerCase()===nm);
+  const ex=d.itemId?item(d.itemId):(d.forceNew?null:findSame(nm,d.locationId,d.menge,d.ean));
   if(ex&&(ex.hadMhd||ex.batches.some(b=>b.mhd))){mhdWarn(v);return;}
  }
  if(v.mode==='book'&&!v.skipStockWarn){
   const nm=String(d.name).trim().toLowerCase();
-  const isNew=!d.itemId&&!S.items.some(i=>i.locationId===d.locationId&&i.name.trim().toLowerCase()===nm);
+  const isNew=!d.itemId&&(d.forceNew||!findSame(nm,d.locationId,d.menge,d.ean));
   const mn=numDec(d.min),mx=numDec(d.max);
   if(isNew&&(mn==null||mx==null)){stockWarn(v,mn==null);return;}
  }
@@ -472,19 +483,50 @@ document.addEventListener('input',e=>{if(e.target.id==='stQ')stSuggest(e.target.
 document.addEventListener('keydown',e=>{if(e.target.id==='stQ'&&e.key==='Enter'){const v=cur();if(v.v!=='stats')return;v.f=e.target.value.trim();v.sel=null;render();}});
 document.addEventListener('input',e=>{if(e.target.id==='sQ'){const v=cur();if(v.v==='search'){v.q=e.target.value;drawSearch();}}});
 /* ---------- Buchungsverlauf ---------- */
+const entryRow=(e,showName)=>{const it=item(e.itemId);const nm=it?it.name:e.name;
+ return `<button class="li${e.corr?' corr':''}" data-entry="${e.id}"><span class="t"><b>${showName?esc(nm):fmtDT(e.t)}</b><small>${showName?new Date(e.t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr · ':''}${e.type==='in'?'Eingebucht':'Ausgebucht'}${showName&&(e.menge||'')?' · '+esc(e.menge):''}${e.who?' · '+esc(e.who):''}${e.corr?' · Korrektur, zählt nicht':''}</small></span><span class="q" style="color:${e.type==='in'?'var(--green)':'var(--red)'}">${e.type==='in'?'+':'−'}${e.qty}</span></button>`;};
 function openLog(id){
  const it=item(id);const L=S.log.filter(e=>e.itemId===id).sort((a,b)=>b.t-a.t);
- const sh=openSheet(`<h2>Buchungsverlauf</h2><p class="muted">${esc(it.name)}${it.menge?' · '+esc(it.menge):''}</p>${L.length?`<div class="list">${L.map(e=>`<div class="li"><span class="t"><b>${fmtDT(e.t)}</b><small>${e.type==='in'?'Eingebucht':'Ausgebucht'}${e.who?' · '+esc(e.who):''}</small></span><span class="q" style="color:${e.type==='in'?'var(--green)':'var(--red)'}">${e.type==='in'?'+':'−'}${e.qty}</span></div>`).join('')}</div>`:'<div class="empty">Noch keine Buchungen erfasst.<br>Der Verlauf zählt ab Version 1.16.</div>'}<button class="btn" data-x="close">Schließen</button>`);
- sh.onclick=e=>{if(e.target.closest('[data-x]'))closeSheet();};
+ const sh=openSheet(`<h2>Buchungsverlauf</h2><p class="muted">${esc(it.name)}${it.menge?' · '+esc(it.menge):''} · Tippe eine Buchung an, um sie zu korrigieren.</p>${L.length?`<div class="list">${L.map(e=>entryRow(e,false)).join('')}</div>`:'<div class="empty">Noch keine Buchungen erfasst.<br>Der Verlauf zählt ab Version 1.16.</div>'}<button class="btn" data-x="close">Schließen</button>`);
+ sh.onclick=e=>{const r=e.target.closest('[data-entry]');if(r){openEntry(r.dataset.entry);return;}if(e.target.closest('[data-x]'))closeSheet();};
 }
-/* ---------- Statistik ---------- */
+/* Eine Buchung rückgängig machen oder als Korrektur markieren */
+function openEntry(eid){
+ const e=S.log.find(x=>x.id===eid);if(!e)return;const it=item(e.itemId);const nm=it?it.name:e.name;const sign=e.type==='in'?'+':'−';
+ const sh=openSheet(`<h2>Buchung</h2><p><b>${esc(nm)}</b>${e.menge?' · '+esc(e.menge):''}<br>${fmtDT(e.t)} · ${e.type==='in'?'Eingebucht':'Ausgebucht'} <b style="color:${e.type==='in'?'var(--green)':'var(--red)'}">${sign}${e.qty}</b>${e.corr?'<br><span class="muted">Als Korrektur markiert, zählt nicht in der Statistik.</span>':''}</p>
+ ${it?`<button class="btn red" data-x="undo">Buchung rückgängig machen</button><div class="hint" style="margin:.3rem .2rem .6rem">Der Bestand wird zurückgesetzt (${e.type==='in'?'−':'+'}${e.qty}) und die Buchung gelöscht. Für Fehlbuchungen, die noch nicht korrigiert sind.</div>`:'<div class="hint">Den Artikel gibt es nicht mehr, der Bestand lässt sich daher nicht zurücksetzen.</div>'}
+ <button class="btn" data-x="corr">${e.corr?'Korrektur-Markierung aufheben':'Als Korrektur markieren'}</button><div class="hint" style="margin:.3rem .2rem .6rem">Der Bestand bleibt, wie er ist. Die Buchung zählt aber nicht mehr in der Statistik. Für Fehlbuchungen, die du schon von Hand ausgeglichen hast.</div>
+ <button class="btn" data-x="no">Schließen</button>`);
+ sh.onclick=ev=>{const x=ev.target.closest('[data-x]');if(!x)return;const k=x.dataset.x;
+  if(k==='no'){closeSheet();return;}
+  const before=snap();
+  if(k==='corr'){e.corr=!e.corr;persist();closeSheet();render();showToast(e.corr?'Als Korrektur markiert':'Markierung aufgehoben',()=>restore(before));return;}
+  if(k==='undo'&&it){
+   if(e.type==='in'){let r=e.qty;const b0=e.bid&&it.batches.find(b=>b.id===e.bid);if(b0){const t=Math.min(b0.qty,r);b0.qty-=t;r-=t;}
+    for(const b of [...it.batches].sort((p,q)=>(q.added||'').localeCompare(p.added||''))){if(r<=0)break;const t=Math.min(b.qty,r);b.qty-=t;r-=t;}
+    it.batches=it.batches.filter(b=>b.qty>0);if(r>0)showToast('Es war nicht mehr genug Bestand da, um alles zurückzunehmen');}
+   else{const used=e.used&&e.used.length?e.used:[{qty:e.qty,mhd:null,added:null}];for(const u of used)it.batches.push({id:uid(),qty:u.qty,mhd:u.mhd,added:u.added||today()});}
+   S.log=S.log.filter(x2=>x2.id!==e.id);persist();closeSheet();render();showToast('Buchung rückgängig gemacht',()=>restore(before));}
+ };
+}
+/* ---------- Gesamter Buchungsverlauf ---------- */
+function vJournal(v){
+ const f=v.t||'all';let L=S.log.slice().sort((a,b)=>b.t-a.t);if(f!=='all')L=L.filter(e=>e.type===f);
+ let html='',day='';const tday=today(),yday=isoLocal(new Date(Date.now()-864e5));
+ for(const e of L){const d=isoLocal(new Date(e.t));if(d!==day){if(day)html+='</div>';day=d;html+=`<div class="sec">${d===tday?'Heute':d===yday?'Gestern':fmtDate(d)}</div><div class="list">`;}html+=entryRow(e,true);}
+ if(day)html+='</div>';
+ return header('Buchungsverlauf',{back:true})+`<main><div class="chips" style="margin-bottom:.4rem">${[['all','Alle'],['in','Eingebucht'],['out','Ausgebucht']].map(c=>`<button class="chip${f===c[0]?' on':''}" data-act="jfilter" data-val="${c[0]}">${c[1]}</button>`).join('')}</div>
+ <p class="muted" style="margin:.4rem .3rem 0">Alle Buchungen, die neuesten zuerst. Tippe eine Buchung an, um sie rückgängig zu machen oder als Korrektur zu markieren.</p>
+ ${L.length?html:'<div class="empty">Keine Buchungen vorhanden.</div>'}</main>`;
+}
+/* ---------- Statistik ---------- *//* ---------- Statistik ---------- */
 function periodRange(v){const now=new Date(),y=now.getFullYear();
  switch(v.p){case 'month':return[isoLocal(new Date(y,now.getMonth(),1)),today()];case '30':return[isoLocal(new Date(now.getTime()-29*864e5)),today()];
   case 'lastyear':return[`${y-1}-01-01`,`${y-1}-12-31`];case 'custom':return[v.from||`${y}-01-01`,v.to||today()];default:return[`${y}-01-01`,today()];}}
 function vStats(v){
  const [from,to]=periodRange(v);
  const agg={};let tin=0,tout=0;
- for(const e of S.log){const d=isoLocal(new Date(e.t));if(d<from||d>to)continue;const k=e.itemId||e.name;const cur=item(e.itemId);
+ for(const e of S.log){if(e.corr)continue;const d=isoLocal(new Date(e.t));if(d<from||d>to)continue;const k=e.itemId||e.name;const cur=item(e.itemId);
   const a=agg[k]=agg[k]||{name:cur?cur.name:e.name,menge:cur?cur.menge:e.menge,in:0,out:0,id:cur?e.itemId:null};
   if(e.type==='in'){a.in+=e.qty;tin+=e.qty;}else{a.out+=e.qty;tout+=e.qty;}}
  let rows=Object.values(agg);
@@ -495,13 +537,14 @@ function vStats(v){
  const amt=(q,m)=>{const a=parseAmount(m);return a&&q?' · '+Number(q*a.val).toLocaleString('de-DE',{maximumFractionDigits:2})+' '+a.dim:'';};
  const chips=[['month','Dieser Monat'],['30','Letzte 30 Tage'],['year','Dieses Jahr'],['lastyear','Letztes Jahr'],['custom','Zeitraum wählen']];
  const first=S.log.length?Math.min(...S.log.map(e=>e.t)):null;
- return header('Statistik',{back:true})+`<main>
+ return header('Statistik',{back:true,actions:'<button class="hbtn" data-act="journal">Buchungsverlauf</button>'})+`<main>
  <div class="chips" style="margin-bottom:.8rem">${chips.map(c=>`<button class="chip${v.p===c[0]?' on':''}" data-act="period" data-val="${c[0]}">${c[1]}</button>`).join('')}</div>
  ${v.p==='custom'?`<div class="two"><label class="f"><span>Von</span><input type="date" data-stat="from" value="${from}"></label><label class="f"><span>Bis</span><input type="date" data-stat="to" value="${to}"></label></div>`:`<p class="muted" style="margin:0 .3rem .8rem">${fmtDate(from)} bis ${fmtDate(to)}</p>`}
  <div class="f" style="margin-bottom:.6rem"><div class="inrow"><input id="stQ" placeholder="Artikel filtern, z. B. Nudeln" value="${esc(v.f||'')}" autocomplete="off" enterkeyhint="search">${v.f||v.sel?'<button class="mini" data-act="stclear" aria-label="Filter löschen">✕</button>':''}</div><div id="stSug" class="list" style="display:none;margin-top:.4rem"></div>${v.sel?`<div class="hint">Nur dieser Artikel: ${esc((item(v.sel)||{}).name||v.f)}</div>`:v.f?`<div class="hint">Alle Artikel mit „${esc(v.f)}“</div>`:''}</div>
  ${(()=>{const sum=k=>{const t={};for(const r of rows){const x=parseAmount(r.menge);if(x&&r[k])t[x.dim]=(t[x.dim]||0)+r[k]*x.val;}return Object.entries(t).map(([d,val])=>Number(val).toLocaleString('de-DE',{maximumFractionDigits:2})+' '+d).join(' + ');};const so=sum('out'),si=sum('in');
- return `<div class="tiles"><div><small>Verbraucht</small><b>${tout}</b><small>Stück ausgebucht${so?'<br>≈ '+so:''}</small></div><div><small>Eingekauft</small><b>${tin}</b><small>Stück eingebucht${si?'<br>≈ '+si:''}</small></div></div>`;})()}
- ${rows.length?`<div class="list">${rows.map(r=>`<${r.id?`button class="li" data-act="openitem" data-id="${r.id}"`:'div class="li"'}><span class="t"><b>${esc(r.name)}</b><small>Verbraucht ${r.out}×${amt(r.out,r.menge)} · Eingekauft ${r.in}×${amt(r.in,r.menge)}</small>${r.out?`<div class="bar" style="width:${Math.max(4,Math.round(r.out/maxOut*100))}%"></div>`:''}</span><span class="q">${r.out}×</span></${r.id?'button':'div'}>`).join('')}</div>`:'<div class="empty">In diesem Zeitraum gibt es keine Buchungen.</div>'}
+ return `<div class="scope">${v.sel?`Auswertung für: <b>${esc((item(v.sel)||{}).name||v.f)}</b>`:v.f?`Auswertung für: <b>alle Artikel mit „${esc(v.f)}“</b> (${rows.length})`:`Auswertung für: <b>alle Artikel</b> (${rows.length})`}</div>
+ <div class="tiles"><div><small>Verbraucht</small><b style="color:var(--red)">${tout}</b><small>Stück ausgebucht${so?'<br>≈ '+so:''}</small></div><div><small>Eingekauft</small><b style="color:var(--green)">${tin}</b><small>Stück eingebucht${si?'<br>≈ '+si:''}</small></div></div>`;})()}
+ ${rows.length?`<div class="sec" style="display:flex;justify-content:space-between"><span>Je Artikel, meist verbraucht zuerst</span><span style="display:flex;gap:.6rem"><span style="width:3.4rem;text-align:right">Verbr.</span><span style="width:3.4rem;text-align:right">Eingek.</span></span></div><div class="list">${rows.map(r=>`<${r.id?`button class="li" data-act="openitem" data-id="${r.id}"`:'div class="li"'}><span class="t"><b>${esc(r.name)}</b><small>${esc(r.menge||'')}${(amt(r.out,r.menge))?' · verbraucht'+amt(r.out,r.menge).slice(2):''}</small></span><span class="sv" style="color:${r.out?'var(--red)':'var(--muted)'}">${r.out?'−'+r.out:'0'}</span><span class="sv" style="color:${r.in?'var(--green)':'var(--muted)'}">${r.in?'+'+r.in:'0'}</span></${r.id?'button':'div'}>`).join('')}</div>`:'<div class="empty">In diesem Zeitraum gibt es keine Buchungen.</div>'}
  <div class="hint" style="margin:.6rem .3rem">${first?'Buchungen werden erfasst seit '+fmtDate(isoLocal(new Date(first)))+'.':'Buchungen werden ab Version 1.16 erfasst.'} Tippe einen Artikel an, um ihn zu öffnen.</div>
  </main>`;
 }
@@ -515,7 +558,7 @@ function vHelp(){
  <p><b>Unten</b> sind vier runde Buttons: die blaue <b>Kamera</b> zum Einbuchen per Barcode, das grüne <b>Plus</b> zum Einbuchen, das rote <b>Minus</b> zum Ausbuchen und rechts der blaue <b>Einkaufswagen</b> für die Einkaufsliste. Die rote Zahl am Wagen zeigt, wie viele Artikel auf der Liste stehen.</p>
  <p>Ziehst du die Startseite nach unten und lässt los, lädt die App neu. So holst du dir auch neue Versionen.</p>`,true)}
  ${sec('Einbuchen (grünes Plus)',`<ul><li>Tippe auf das grüne Plus und gib ein, was du einbuchst, zum Beispiel „Mais“. Kennt die App den Artikel schon, schlägt sie ihn vor.</li><li>Wähle die Anzahl und den Lagerort. Bist du schon in einem Lagerort, entfällt diese Frage.</li><li>Mit „Weiter“ öffnet sich die Artikelseite. Dort kannst du Preis, MHD, Kaufort, Foto und mehr ergänzen, musst es aber nicht. Mit „Einbuchen“ speicherst du.</li></ul>
- <p>Buchst du einen Artikel ein, bei dem bisher ein MHD erfasst wurde, und lässt das MHD diesmal leer, warnt dich die App, dass das MHD fehlt.</p><p>Legst du einen neuen Artikel ohne Mindest- oder Höchstbestand an, weist die App dich darauf hin, dass er dann nicht automatisch auf die Einkaufsliste kommt.</p>`)}
+ <p>Gibst du bei einem vorhandenen Artikel eine andere Menge oder einen anderen Barcode ein, zum Beispiel 500 ml statt 250 ml, fragt die App, ob das eine andere Packungsgröße ist, und legt sie auf Wunsch als eigenen Artikel an.</p><p>Buchst du einen Artikel ein, bei dem bisher ein MHD erfasst wurde, und lässt das MHD diesmal leer, warnt dich die App, dass das MHD fehlt.</p><p>Legst du einen neuen Artikel ohne Mindest- oder Höchstbestand an, weist die App dich darauf hin, dass er dann nicht automatisch auf die Einkaufsliste kommt.</p>`)}
  ${sec('Einbuchen per Barcode (blaue Kamera)',`<ul><li>Tippe auf die blaue Kamera und halte den Strichcode nah vor die Kamera. Die App erkennt ihn von selbst.</li><li><b>Bekannter Artikel:</b> Die Artikelseite öffnet sich fertig ausgefüllt. Du trägst nur noch Anzahl und MHD ein.</li><li><b>Neuer Barcode:</b> Die Nummer steht schon drin. Gib den Namen ein und wähle den Lagerort. Ab dann merkt sich die App den Artikel unter diesem Barcode.</li><li><b>Oben links</b> im Scanner wählst du, ob du ein- oder ausbuchst: Ein Tipp auf das grüne Plus macht daraus ein rotes Minus und umgekehrt. Im Ausbuch-Modus fragt die App nach dem Scan nur noch nach der Anzahl. Die App merkt sich deine letzte Wahl für das nächste Mal.</li><li>Ist es zu dunkel, schaltest du mit dem <b>Blitz-Button</b> unten in der Mitte die Lampe des iPhones ein und aus.</li><li>Klappt das Scannen nicht, kannst du die Nummer unter dem Strichcode auch eintippen.</li></ul>
  <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
  ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
@@ -524,7 +567,7 @@ function vHelp(){
  ${sec('Die Einkaufsliste',`<ul><li>Die Liste ist nach Läden sortiert. Es erscheinen nur Läden, für die gerade etwas draufsteht. Artikel ohne Laden stehen unter „Sonstiges“.</li><li>Über den Button oben rechts setzt du etwas direkt auf die Liste, auch Artikel, die du noch nicht im Vorrat hast.</li><li><b>Im Laden:</b> Tippe einen Artikel an, wenn er im Wagen liegt. Er wird grün. Ein zweiter Tipp nimmt ihn wieder raus.</li><li><b>Zu Hause:</b> Tippe unten auf „Einkauf einlagern“. Die App geht die grünen Artikel nacheinander durch. Du kannst Preis und MHD ergänzen und mit „Übernehmen“ einbuchen oder einen Artikel überspringen.</li></ul>`)}
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
- ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Mit dem Filterfeld grenzt du die Auswertung ein: Tippe zum Beispiel „Nudeln“ und wähle „Alle mit „Nudeln“ anzeigen“ oder einen einzelnen Artikel aus der Vorschlagsliste. Das ✕ hebt den Filter wieder auf. Ausgewertet werden alle Buchungen ab Version 1.16.</p>`)}
+ ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Mit dem Filterfeld grenzt du die Auswertung ein: Tippe zum Beispiel „Nudeln“ und wähle „Alle mit „Nudeln“ anzeigen“ oder einen einzelnen Artikel aus der Vorschlagsliste. Das ✕ hebt den Filter wieder auf. Ausgewertet werden alle Buchungen ab Version 1.16.</p><p>Oben rechts öffnet <b>Buchungsverlauf</b> alle Buchungen, nach Tagen sortiert. Tippst du eine an, kannst du sie <b>rückgängig machen</b>: Bestand und Statistik werden zurückgesetzt. Oder du markierst sie <b>als Korrektur</b>: Der Bestand bleibt, die Buchung zählt aber nicht mehr in der Statistik. Das ist praktisch, wenn du eine Fehlbuchung schon von Hand ausgeglichen hast.</p>`)}
  ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
  <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
  </main>`;
@@ -539,6 +582,12 @@ function vMhd(){
  const rowNo=e=>`<button class="li" data-act="openitem" data-id="${e.it.id}"><span class="md"><b>–</b><small>kein MHD</small></span><span class="t"><small>${e.q}× ${esc(e.it.name)}${e.it.menge?' · '+esc(e.it.menge):''}<br>${esc(locName(e.it.locationId))}</small></span>${ICON.chev}</button>`;
  const secNo=noMhd.length?`<div class="sec">Artikel ohne MHD</div><div class="list">${noMhd.map(rowNo).join('')}</div><div class="hint" style="margin:-.4rem .3rem .4rem">Ohne MHD gibt es keine Erinnerung. Tippe einen Artikel an, um das MHD nachzutragen.</div>`:'';
  return header('MHD-Übersicht',{back:true})+`<main>${all.length?sec('Frische Artikel','Höchstens 3 Monate haltbar beim Einbuchen · Hinweis 1 Tag vorher',all.filter(e=>e.fresh))+sec('Haltbare Artikel','Länger als 3 Monate haltbar beim Einbuchen · Hinweis 2 Wochen vorher',all.filter(e=>!e.fresh)):'<div class="empty">Noch keine Artikel mit MHD.<br>Das MHD trägst du beim Einbuchen ein.</div>'}${secNo}</main>`;
+}
+function sizeWarn(v,ex){const d=v.d;const mDiff=(ex.menge||'').trim()&&(d.menge||'').trim()&&normM(ex.menge)!==normM(d.menge);
+ const sh=openSheet(`<h2>Andere Packungsgröße?</h2><p>${mDiff?`„${esc(ex.name)}“ ist mit <b>${esc(ex.menge)}</b> gespeichert, du hast <b>${esc(d.menge)}</b> eingegeben.`:`„${esc(ex.name)}“ hat einen anderen Barcode gespeichert.`} Unterschiedliche Größen sollten eigene Artikel sein, sonst stimmt der Bestand nicht mehr.</p><button class="btn primary" data-x="new">Als neuen Artikel anlegen</button><button class="btn" data-x="change">Bestehenden Artikel ändern</button><button class="btn" data-x="no">Zurück</button>`);
+ sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;closeSheet();
+  if(x.dataset.x==='new'){d.itemId=null;d.forceNew=true;v.sizeOk=true;v.skipStockWarn=false;submitForm(v);}
+  else if(x.dataset.x==='change'){v.sizeOk=true;submitForm(v);}};
 }
 function mhdWarn(v){
  const sh=openSheet(`<h2>MHD fehlt</h2><p>Bei diesem Artikel wurde bisher immer ein MHD erfasst, diesmal ist keins eingetragen. Ohne MHD gibt es für diesen Einkauf keine Erinnerung vor dem Ablauf.</p><div class="btnrow"><button class="btn" data-x="ok">Ohne MHD speichern</button><button class="btn primary" data-x="edit">MHD eintragen</button></div>`);
@@ -662,7 +711,7 @@ function openAddSheet(mode,ctx,ean){
   if(!name){showToast(list?'Bitte eingeben, was auf die Liste soll':'Bitte eingeben, was du einbuchst');nm.focus();return;}
   const qty=Math.max(1,parseInt(sh.querySelector('[data-f=pq]').value,10)||1);
   if(list){
-   let it=sel||S.items.find(i=>i.name.trim().toLowerCase()===name.toLowerCase()&&(!loc||i.locationId===loc));
+   let it=sel||findSame(name,loc,offMenge,scanned);
    if(!it){
     if(!loc){showToast('Bitte noch antippen, wo es später gelagert wird');return;}
     it={id:uid(),name,cat:offCat,menge:offMenge,ean:scanned||'',locationId:loc,storeId:store,min:null,max:null,photo:null,prices:[],batches:[],created:Date.now()};S.items.push(it);
@@ -670,7 +719,7 @@ function openAddSheet(mode,ctx,ean){
    S.extra[it.id]=qty;persist();closeSheet();render();showToast(`${need(it)}× ${it.name} steht auf der Einkaufsliste`);return;
   }
   if(!loc){showToast('Bitte noch den Lagerort antippen');return;}
-  const it=sel||S.items.find(i=>i.locationId===loc&&i.name.trim().toLowerCase()===name.toLowerCase())||null;
+  const it=sel||findSame(name,loc,offMenge,scanned);
   closeSheet();go({v:'form',mode:'book',d:draftFrom(it,{name:it?it.name:name,qty,locationId:loc,ean:scanned||(it?it.ean||'':''),menge:it&&it.menge?it.menge:offMenge,cat:it&&it.cat?it.cat:offCat})});
  };
  if(ean)applyEan(ean);
@@ -840,8 +889,8 @@ function openMinus(ctx){
 }
 function consume(it,n){
  const before=snap();let r=n;
- for(const b of [...it.batches].sort(byMhd)){if(r<=0)break;const t=Math.min(b.qty,r);b.qty-=t;r-=t;}
- it.batches=it.batches.filter(b=>b.qty>0);logAdd(it,'out',n);persist();render();
+ const used=[];for(const b of [...it.batches].sort(byMhd)){if(r<=0)break;const t=Math.min(b.qty,r);b.qty-=t;r-=t;if(t)used.push({qty:t,mhd:b.mhd||null,added:b.added||null});}
+ it.batches=it.batches.filter(b=>b.qty>0);logAdd(it,'out',n,{used});persist();render();
  showToast(`${n}× ${it.name} ausgebucht${need(it)>0?' – steht jetzt auf der Einkaufsliste':''}`,()=>restore(before));
 }
 /* ---------- Detail-Sheets ---------- */
@@ -859,7 +908,7 @@ function openBatches(id){
  draw();
  const grp=k=>mhdGroups(it).find(g=>(g.mhd||'')===k);
  sh.addEventListener('change',e=>{const i=e.target.closest('[data-g]');if(!i)return;const g=grp(i.dataset.g);if(!g)return;for(const b of it.batches)if(g.ids.includes(b.id))b.mhd=i.value||null;persist();draw();render();});
- sh.onclick=e=>{if(e.target.closest('[data-x=close]')){closeSheet();return;}const d=e.target.closest('[data-dg]');if(d){const g=grp(d.dataset.dg);if(!g)return;const before=snap();logAdd(it,'out',g.qty);it.batches=it.batches.filter(b=>!g.ids.includes(b.id));persist();draw();render();showToast(`${g.qty}× ausgebucht`,()=>{restore(before);closeSheet();});}};
+ sh.onclick=e=>{if(e.target.closest('[data-x=close]')){closeSheet();return;}const d=e.target.closest('[data-dg]');if(d){const g=grp(d.dataset.dg);if(!g)return;const before=snap();logAdd(it,'out',g.qty,{used:it.batches.filter(b=>g.ids.includes(b.id)).map(b=>({qty:b.qty,mhd:b.mhd||null,added:b.added||null}))});it.batches=it.batches.filter(b=>!g.ids.includes(b.id));persist();draw();render();showToast(`${g.qty}× ausgebucht`,()=>{restore(before);closeSheet();});}};
 }
 function openToList(id){
  const it=item(id),ex=S.extra[id];
@@ -976,6 +1025,7 @@ importInput.addEventListener('change',async()=>{const f=importInput.files[0];imp
 /* ---------- Klicks ---------- */
 const ctxOf=v=>v.v==='loc'?{locationId:v.id}:v.v==='item'?{itemId:v.id}:{};
 $('#app').addEventListener('click',e=>{
+ const er=e.target.closest('[data-entry]');if(er){openEntry(er.dataset.entry);return;}
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,id=b.dataset.id,v=cur();
  if(v.v==='form')readForm(v);
@@ -987,6 +1037,8 @@ $('#app').addEventListener('click',e=>{
   case 'stats':go({v:'stats',p:'year'});break;
   case 'fetchcat':{const code=String(v.d.ean||'').trim();if(!code)break;showToast('Kategorie wird abgerufen …',null,8000);lookupProduct(code).then(info=>{$('#toast').style.display='none';if(cur()!==v)return;if(info&&info.cat){v.d.cat=info.cat;render();showToast('Kategorie: '+info.cat);}else showToast('Keine Kategorie gefunden, bitte selbst eintragen');});break;}
   case 'period':v.p=b.dataset.val;render();break;
+  case 'journal':go({v:'journal',t:'all'});break;
+  case 'jfilter':v.t=b.dataset.val;render();break;
   case 'stall':v.f=b.dataset.q;v.sel=null;render();break;
   case 'stsel':{const it=item(id);v.sel=id;v.f=it?it.name:'';render();break;}
   case 'stclear':v.f='';v.sel=null;render();break;
