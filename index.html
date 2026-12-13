@@ -37,6 +37,18 @@ header h1 .ver{font-size:.7rem;font-weight:600;color:var(--muted);vertical-align
 .iconbtn svg{width:1.3rem;height:1.3rem}
 .badge{position:absolute;top:-.25rem;right:-.25rem;background:var(--red);color:#fff;font-size:.7rem;font-weight:700;min-width:1.2rem;height:1.2rem;border-radius:.6rem;display:grid;place-items:center;padding:0 .25rem}
 main{padding:.25rem 1rem calc(7rem + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+.ltiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.ltile{position:relative;overflow:hidden;border:0;background:var(--card);color:var(--text);border-radius:1.1rem;box-shadow:var(--shadow);text-align:left;font:inherit;min-height:9.5rem;padding:1rem .8rem;display:flex;flex-direction:column;justify-content:space-between;gap:.5rem}
+.ltile .wm{position:absolute;right:-.7rem;bottom:-.7rem;width:6.8rem;height:6.8rem;color:var(--accent);opacity:.16;pointer-events:none}.ltile .wm svg{width:100%;height:100%}
+.ltile .ln{position:relative;font-size:1.15rem;font-weight:700;line-height:1.2;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
+.ltile .lt,.ltile .lw{position:relative;display:flex;flex-direction:column;gap:.25rem;align-items:flex-start}.ltile .lc{font-size:.8rem;color:var(--muted)}
+.warn{font-size:.62rem;font-weight:700;line-height:1.25;padding:.2rem .35rem;border-radius:.45rem;letter-spacing:-.01em}.warn.y{background:#f5c400;color:#3a2e00}.warn.r{background:var(--red);color:#fff}
+.lb{display:flex;gap:.3rem}.dot{min-width:1.45rem;height:1.45rem;border-radius:.73rem;font-size:.78rem;font-weight:800;display:inline-grid;place-items:center;padding:0 .35rem}
+.dot.y{background:#f5c400;color:#3a2e00}.dot.r{background:var(--red);color:#fff}.dot.sm{min-width:.8rem;width:.8rem;height:.8rem;padding:0;vertical-align:middle}
+.legend{font-size:.8rem;color:var(--muted);margin:.8rem .3rem 0}
+.icgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem;margin-bottom:.9rem}
+.icgrid button{border:2px solid transparent;background:var(--card);color:var(--text);border-radius:.7rem;padding:.45rem .2rem;display:flex;flex-direction:column;align-items:center;gap:.2rem;font:inherit;font-size:.62rem}
+.icgrid button svg{width:2rem;height:2rem}.icgrid button.on{border-color:var(--accent);color:var(--accent)}
 .loc{display:flex;align-items:center;width:100%;border:0;background:var(--card);color:var(--text);border-radius:1rem;padding:1.3rem 1.1rem;margin-bottom:.8rem;box-shadow:var(--shadow);text-align:left;font:inherit}
 .loc .n{flex:1;font-size:1.3rem;font-weight:600}
 .loc .c{color:var(--muted);font-size:.85rem;margin-right:.4rem}
@@ -137,12 +149,12 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 #scanner{position:fixed;inset:0;z-index:40;background:#000}
 #cropper{position:fixed;inset:0;z-index:45;background:#000;display:flex;flex-direction:column;touch-action:none;-webkit-user-select:none;user-select:none}
 #cropper .chint{color:#fff;text-align:center;font-weight:600;padding:calc(env(safe-area-inset-top) + 1rem) 1.2rem .6rem}
-#cropper .cwrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;margin:.4rem 1rem}
+#cropper .cwrap{flex:1;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:.4rem 1.2rem;touch-action:none}
 #cropper .cwrap img{max-width:100%;max-height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
-#cropper .crect{position:absolute;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);touch-action:none;cursor:move}
-#cropper .crect i{position:absolute;width:34px;height:34px;border:4px solid #fff;touch-action:none}
-#cropper .crect i[data-h=nw]{left:-7px;top:-7px;border-right:0;border-bottom:0}#cropper .crect i[data-h=ne]{right:-7px;top:-7px;border-left:0;border-bottom:0}
-#cropper .crect i[data-h=sw]{left:-7px;bottom:-7px;border-right:0;border-top:0}#cropper .crect i[data-h=se]{right:-7px;bottom:-7px;border-left:0;border-top:0}
+#cropper .crect{position:absolute;border:2px solid #fff;box-shadow:0 0 0 100vmax rgba(0,0,0,.55);pointer-events:none}
+#cropper .crect i{position:absolute;width:26px;height:26px;border:5px solid #fff}
+#cropper .crect i.nw{left:-3px;top:-3px;border-right:0;border-bottom:0}#cropper .crect i.ne{right:-3px;top:-3px;border-left:0;border-bottom:0}
+#cropper .crect i.sw{left:-3px;bottom:-3px;border-right:0;border-top:0}#cropper .crect i.se{right:-3px;bottom:-3px;border-left:0;border-top:0}
 #cropper .cbar{display:flex;gap:.5rem;padding:.6rem 1rem calc(1rem + env(safe-area-inset-bottom))}#cropper .cbar .btn{flex:1;margin-top:0;font-size:.9rem;padding:.9rem .3rem}
 #scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sframe{position:absolute;left:8%;right:8%;top:36%;height:24%;border:3px solid rgba(255,255,255,.95);border-radius:1rem;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
@@ -186,11 +198,26 @@ const ICON={
  listadd:svg('<path d="M2.5 8v12a2 2 0 0 0 2 2h10"/><path d="M5.5 5v12a2 2 0 0 0 2 2h10"/><rect x="8.5" y="2" width="13" height="15" rx="2"/><path d="M15 6v7M11.5 9.5h7" stroke-width="2.4"/>'),
  box:svg('<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>')
 };
+/* Symbole für Lagerorte (als Wasserzeichen auf den Kacheln) */
+const LOC_ICONS={
+ fridge:['Kühlschrank','<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M6 9h12M9 5v2M9 12v3"/>'],
+ freezer:['Tiefkühler','<rect x="2" y="10" width="20" height="11" rx="2"/><path d="M2 14h20M10 12h4M12 2v6M9.4 3.5l5.2 3M9.4 6.5l5.2-3"/>'],
+ kitchen:['Küche','<path d="M4 11h16v5a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 12h2M20 12h2M8 11V9h8v2M10 3c0 1 1 1 1 2.5M14 3c0 1 1 1 1 2.5"/>'],
+ pantry:['Vorratsregal','<rect x="3" y="2" width="18" height="20" rx="1.5"/><path d="M3 9h18M3 15.5h18"/><rect x="6" y="4.5" width="3" height="4.5"/><rect x="11" y="5.5" width="3" height="3.5"/><rect x="7" y="11" width="4" height="4.5"/><rect x="14" y="17.5" width="3" height="4.5"/>'],
+ cabinet:['Schrank','<rect x="4" y="2" width="16" height="20" rx="1.5"/><path d="M12 2v20M10 10v3M14 10v3"/>'],
+ bath:['Bad','<path d="M3 12h18v3a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5z"/><path d="M6 20l-1 2M18 20l1 2M6 12V5a2 2 0 0 1 4 0"/>'],
+ cellar:['Keller','<path d="M3 21h5v-5h5v-5h5V6h3"/><path d="M3 21V10"/>'],
+ drinks:['Getränke','<path d="M10 2h4v3l2 3v12a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V8l2-3z"/><path d="M8 12h8"/>'],
+ jar:['Gewürze','<path d="M8 3h8v3H8z"/><path d="M7 6h10v13a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M7 12h10"/>'],
+ box:['Kiste','<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>']
+};
+const locSvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${(LOC_ICONS[k]||LOC_ICONS.box)[1]}</svg>`;
+function guessIcon(n){n=(n||'').toLowerCase();if(/tk|tief|gefrier|frost/.test(n))return'freezer';if(/kühl/.test(n))return'fridge';if(/bad|wc|toilett/.test(n))return'bath';if(/keller/.test(n))return'cellar';if(/getränk|flasche/.test(n))return'drinks';if(/gewürz/.test(n))return'jar';if(/kammer|vorrat|regal|speis/.test(n))return'pantry';if(/schrank/.test(n))return'cabinet';if(/küche/.test(n))return'kitchen';return'box';}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.22';
+const APP_VERSION='1.26';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -229,6 +256,7 @@ function normalize(){
  if(!S||typeof S!=='object')S=defaults();
  S.settings=Object.assign({theme:'light',font:'m'},S.settings||{});
  if(!Array.isArray(S.locations)||!S.locations.length)S.locations=defaults().locations;
+ for(const l of S.locations)if(!l.icon||!LOC_ICONS[l.icon])l.icon=guessIcon(l.name);
  if(!Array.isArray(S.stores))S.stores=[];
  if(!Array.isArray(S.items))S.items=[];
  S.cart=S.cart||{};S.extra=S.extra||{};S.log=Array.isArray(S.log)?S.log:[];
@@ -300,7 +328,10 @@ const fabs=cam=>`<div class="fabbar${cam?' four':''}">${cam?`<button class="fab 
 
 /* ---------- Screen 1: Lagerorte ---------- */
 function vHome(){
- return header('Vorrat',{actions:topActions(true),ver:true})+`<main>${S.locations.map(l=>{const n=S.items.filter(i=>i.locationId===l.id).length;return `<button class="loc" data-act="openloc" data-id="${l.id}"><span class="n">${esc(l.name)}</span><span class="c">${n} Artikel</span>${ICON.chev}</button>`;}).join('')}
+ const ents=mhdEntries();let anyDot=false;
+ const tiles=S.locations.map(l=>{const n=S.items.filter(i=>i.locationId===l.id).length;const e=ents.filter(x=>x.it.locationId===l.id);const red=e.filter(x=>x.left<0).length,yel=e.filter(x=>x.left>=0&&x.due).length;if(red||yel)anyDot=true;
+  return `<button class="ltile" data-act="openloc" data-id="${l.id}"><span class="wm">${locSvg(l.icon)}</span><span class="lt"><span class="ln">${esc(l.name)}</span><span class="lc">${n} Artikel</span></span><span class="lw">${yel?`<span class="warn y">${yel} Artikel kurz vor MHD</span>`:''}${red?`<span class="warn r">${red} Artikel MHD abgelaufen</span>`:''}</span></button>`;}).join('');
+ return header('Vorrat',{actions:topActions(true),ver:true})+`<main><div class="ltiles">${tiles}</div>
  ${memMode?'<p class="empty">Achtung: Der Speicher ist hier nicht verfügbar. Daten gehen beim Schließen verloren.</p>':''}</main>`+fabs(true);
 }
 /* ---------- Screen 2: Artikel im Lagerort ---------- */
@@ -317,6 +348,7 @@ function vItem(v){
  const photo=it.photo&&photos[it.photo]?`<img class="bigphoto" src="${photos[it.photo]}" alt="">`:`<div class="thumb" style="aspect-ratio:2;margin:.4rem 0 .6rem">${ICON.box}</div>`;
  return header(it.name,{back:true})+`<main><div class="card">
  <div class="dhead"><div style="flex:1;min-width:0"><div class="dn">${esc(it.name)}</div><div class="dm">${esc(it.menge||'')}</div></div><div class="dc">${cntTxt(it,c)}</div></div>
+ <div class="row"><span class="k">Kategorie</span><span class="v">${esc(it.cat||'–')}</span></div>
  <div class="row"><span class="k">EAN</span><span class="v">${esc(it.ean||'–')}</span></div>
  <div class="row"><span class="k">Preis</span><span class="v">${fmtEur(lp&&lp.p)}<br><button class="link" data-act="history">(Historie)</button></span></div>
  <div class="row"><span class="k">MHD</span><span class="v"><span class="mhd">${fmtDate(e)}</span>${nb?`<br><button class="link" data-act="batches">${nb>1?'(alle '+nb+' anzeigen)':'(Details)'}</button>`:''}</span></div>
@@ -342,7 +374,7 @@ function vItem(v){
  </main>`+fabs();
 }
 /* ---------- Formular (Einbuchen / Bearbeiten / Einlagern) ---------- */
-function draftFrom(it,extra){return Object.assign({itemId:it?it.id:null,name:it?it.name:'',menge:it?it.menge||'':'',ean:it?it.ean||'':'',locationId:it?it.locationId:S.locations[0].id,storeId:it?(it.storeId||''):'',min:it&&it.min!=null?it.min:'',max:it&&it.max!=null?it.max:'',unit:unitOf(it),pmode:pcs(it)?'p':'w',pn:pcs(it)?pcs(it).n:'',plabel:pcs(it)?pcs(it).label:'',photo:it?it.photo:null,qty:1,price:'',mhd:''},extra||{});}
+function draftFrom(it,extra){return Object.assign({itemId:it?it.id:null,name:it?it.name:'',cat:it?it.cat||'':'',menge:it?it.menge||'':'',ean:it?it.ean||'':'',locationId:it?it.locationId:S.locations[0].id,storeId:it?(it.storeId||''):'',min:it&&it.min!=null?it.min:'',max:it&&it.max!=null?it.max:'',unit:unitOf(it),pmode:pcs(it)?'p':'w',pn:pcs(it)?pcs(it).n:'',plabel:pcs(it)?pcs(it).label:'',photo:it?it.photo:null,qty:1,price:'',mhd:''},extra||{});}
 function readForm(v){document.querySelectorAll('#app [data-f]').forEach(el=>{v.d[el.dataset.f]=el.value;});}
 function vForm(v){
  const d=v.d,book=v.mode!=='edit',it=d.itemId?item(d.itemId):null,lp=it&&lastPrice(it);
@@ -354,6 +386,7 @@ function vForm(v){
   :`<div class="btnrow"><button class="btn" data-act="skip">Überspringen</button><button class="btn green" data-act="save">Übernehmen</button></div><div class="center"><button class="link" data-act="endstow">Einlagern beenden</button></div>`;
  return header(title,{back:v.mode!=='stow'})+`<main>${v.mode==='stow'?`<div class="progress">Artikel ${v.qi+1} von ${v.queue.length} · Preis und MHD kannst du ergänzen, musst du aber nicht.</div>`:''}<div class="card">
  <label class="f"><span>Name</span><input data-f="name" value="${esc(d.name)}" autocomplete="off"></label>
+ <div class="f"><span class="lbl">Kategorie</span><div class="inrow"><input data-f="cat" list="catlist" value="${esc(d.cat||'')}" placeholder="z. B. Nudeln" autocomplete="off">${d.ean?'<button class="mini" data-act="fetchcat" style="padding:0 .7rem">Abrufen</button>':''}</div><datalist id="catlist">${[...new Set(S.items.map(i=>i.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de')).map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
  <label class="f"><span>Menge (pro Artikel)</span><input data-f="menge" value="${esc(d.menge)}" placeholder="z. B. 400 g oder 1 l" autocomplete="off"></label>
  <label class="f"><span>Ausbuchen in</span><select data-f="pmode"><option value="w"${d.pmode!=='p'?' selected':''}>ganzem Artikel</option><option value="p"${d.pmode==='p'?' selected':''}>Einzelteilen (z. B. Rollen)</option></select></label>
  ${d.pmode==='p'?`<div class="two"><label class="f"><span>Inhalt je Packung</span><input data-f="pn" type="number" inputmode="numeric" min="1" value="${esc(d.pn)}" placeholder="z. B. 10"></label><label class="f"><span>Bezeichnung</span><input data-f="plabel" value="${esc(d.plabel)}" placeholder="z. B. Rollen" autocomplete="off"></label></div>`:''}
@@ -381,7 +414,7 @@ function applyMaster(it,d){
  if(d.pmode==='p'){newP={n:Math.max(1,parseInt(d.pn,10)||1),label:String(d.plabel||'').trim()||'Stück'};}
  if(!oldP&&newP)for(const b of it.batches)b.qty=b.qty*newP.n;
  if(oldP&&!newP)for(const b of it.batches)b.qty=Math.ceil(b.qty/oldP.n);
- it.pieces=newP;if(newP)d.unit='stk';it.name=d.name.trim();it.menge=(d.menge||'').trim();it.ean=(d.ean||'').trim();it.locationId=d.locationId;it.storeId=d.storeId||null;it.unit=(d.unit==='kg'||d.unit==='l')?d.unit:'stk';it.min=it.unit==='stk'?numOrNull(d.min):numDec(d.min);it.max=it.unit==='stk'?numOrNull(d.max):numDec(d.max);it.photo=d.photo||null;}
+ it.pieces=newP;if(newP)d.unit='stk';it.name=d.name.trim();it.cat=(d.cat||'').trim();it.menge=(d.menge||'').trim();it.ean=(d.ean||'').trim();it.locationId=d.locationId;it.storeId=d.storeId||null;it.unit=(d.unit==='kg'||d.unit==='l')?d.unit:'stk';it.min=it.unit==='stk'?numOrNull(d.min):numDec(d.min);it.max=it.unit==='stk'?numOrNull(d.max):numDec(d.max);it.photo=d.photo||null;}
 function commitBook(d){
  const qty=parseInt(d.qty,10);
  if(!(qty>0)){showToast('Bitte eine Anzahl angeben');return null;}
@@ -425,7 +458,7 @@ function vSearch(v){
 function drawSearch(){
  const v=cur();if(v.v!=='search')return;const box=$('#sRes');if(!box)return;
  const q=(v.q||'').trim().toLowerCase();
- const m=(q?S.items.filter(i=>i.name.toLowerCase().includes(q)||(i.ean||'').includes(q)||(i.menge||'').toLowerCase().includes(q)):S.items.slice()).sort(byName);
+ const m=(q?S.items.filter(i=>i.name.toLowerCase().includes(q)||(i.cat||'').toLowerCase().includes(q)||(i.ean||'').includes(q)||(i.menge||'').toLowerCase().includes(q)):S.items.slice()).sort(byName);
  box.innerHTML=m.length?`<div class="list">${m.map(i=>`<button class="li" data-act="openitem" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.menge,locName(i.locationId)].filter(Boolean).join(' · '))}</small></span><span class="q">${cntTxt(i)}</span></button>`).join('')}</div>`:`<div class="empty">${S.items.length?'Nichts gefunden.':'Noch keine Artikel angelegt.'}</div>`;
 }
 document.addEventListener('change',e=>{if(!e.target.dataset||e.target.dataset.f!=='pmode')return;const v=cur();if(v.v!=='form')return;readForm(v);const it=v.d.itemId?item(v.d.itemId):null;
@@ -433,8 +466,8 @@ document.addEventListener('change',e=>{if(!e.target.dataset||e.target.dataset.f!
  render();});
 document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.stat;if(!k)return;const v=cur();if(v.v!=='stats')return;v[k]=e.target.value;render();});
 function stSuggest(q){const box=$('#stSug');if(!box)return;q=q.trim();if(!q){box.style.display='none';return;}const ql=q.toLowerCase();
- const m=S.items.filter(i=>i.name.toLowerCase().includes(ql)).sort(byName).slice(0,8);
- box.style.display='';box.innerHTML=`<button class="li" data-act="stall" data-q="${esc(q)}"><span class="t"><b>Alle mit „${esc(q)}“ anzeigen</b><small>${m.length} Artikel</small></span>${ICON.search}</button>`+m.map(i=>`<button class="li" data-act="stsel" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.menge,locName(i.locationId)].filter(Boolean).join(' · '))}</small></span></button>`).join('');}
+ const m=S.items.filter(i=>i.name.toLowerCase().includes(ql)||(i.cat||'').toLowerCase().includes(ql)).sort(byName).slice(0,8);
+ box.style.display='';box.innerHTML=`<button class="li" data-act="stall" data-q="${esc(q)}"><span class="t"><b>Alle mit „${esc(q)}“ anzeigen</b><small>${m.length} Artikel</small></span>${ICON.search}</button>`+m.map(i=>`<button class="li" data-act="stsel" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.cat,i.menge,locName(i.locationId)].filter(Boolean).join(' · '))}</small></span></button>`).join('');}
 document.addEventListener('input',e=>{if(e.target.id==='stQ')stSuggest(e.target.value);});
 document.addEventListener('keydown',e=>{if(e.target.id==='stQ'&&e.key==='Enter'){const v=cur();if(v.v!=='stats')return;v.f=e.target.value.trim();v.sel=null;render();}});
 document.addEventListener('input',e=>{if(e.target.id==='sQ'){const v=cur();if(v.v==='search'){v.q=e.target.value;drawSearch();}}});
@@ -455,7 +488,7 @@ function vStats(v){
   const a=agg[k]=agg[k]||{name:cur?cur.name:e.name,menge:cur?cur.menge:e.menge,in:0,out:0,id:cur?e.itemId:null};
   if(e.type==='in'){a.in+=e.qty;tin+=e.qty;}else{a.out+=e.qty;tout+=e.qty;}}
  let rows=Object.values(agg);
- if(v.sel)rows=rows.filter(r=>r.id===v.sel);else if(v.f){const f=v.f.toLowerCase();rows=rows.filter(r=>r.name.toLowerCase().includes(f));}
+ if(v.sel)rows=rows.filter(r=>r.id===v.sel);else if(v.f){const f=v.f.toLowerCase();rows=rows.filter(r=>r.name.toLowerCase().includes(f)||((item(r.id)||{}).cat||'').toLowerCase().includes(f));}
  if(v.sel||v.f){tin=rows.reduce((a,r)=>a+r.in,0);tout=rows.reduce((a,r)=>a+r.out,0);}
  rows=rows.sort((a,b)=>b.out-a.out||b.in-a.in||a.name.localeCompare(b.name,'de'));
  const maxOut=Math.max(1,...rows.map(r=>r.out));
@@ -477,7 +510,7 @@ function vHelp(){
  const sec=(t,body,open)=>`<details class="helpsec"${open?' open':''}><summary>${t}${ICON.chev}</summary><div class="hb">${body}</div></details>`;
  return header('Anleitung',{back:true})+`<main>
  <p class="muted" style="margin:.2rem .3rem 1rem">Tippe auf ein Thema, um es aufzuklappen.</p>
- ${sec('Die Startseite',`<p>Hier siehst du alle Lagerorte, zum Beispiel Kühlschrank, TK, Kammer und Bad, jeweils mit der Zahl der Artikel. Ein Tipp auf einen Lagerort öffnet seine Artikel.</p>
+ ${sec('Die Startseite',`<p>Hier siehst du alle Lagerorte als Kacheln, jeweils mit einem Symbol im Hintergrund und der Zahl der Artikel. Unten auf der Kachel steht gelb, wie viele Artikel dort kurz vor dem MHD sind, und rot, wie viele schon abgelaufen sind. Ein Tipp auf eine Kachel öffnet den Lagerort. Das Symbol wählst du in den Einstellungen über ✎ beim Lagerort.</p>
  <p><b>Oben rechts</b> findest du von links nach rechts:</p><ul><li><b>Lupe:</b> Suche über alle Artikel</li><li><b>Blatt:</b> MHD-Übersicht. Die rote Zahl zeigt, wie viele Artikel bald ablaufen.</li><li><b>Diagramm:</b> Statistik über deinen Verbrauch</li><li><b>Zahnrad:</b> Einstellungen</li><li><b>Fragezeichen:</b> diese Anleitung</li></ul>
  <p><b>Unten</b> sind vier runde Buttons: die blaue <b>Kamera</b> zum Einbuchen per Barcode, das grüne <b>Plus</b> zum Einbuchen, das rote <b>Minus</b> zum Ausbuchen und rechts der blaue <b>Einkaufswagen</b> für die Einkaufsliste. Die rote Zahl am Wagen zeigt, wie viele Artikel auf der Liste stehen.</p>
  <p>Ziehst du die Startseite nach unten und lässt los, lädt die App neu. So holst du dir auch neue Versionen.</p>`,true)}
@@ -487,7 +520,7 @@ function vHelp(){
  <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
  ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
  ${sec('Ein Lagerort',`<p>Die Artikel erscheinen als Kacheln mit Foto, Name, Menge pro Packung und groß der Anzahl. Blasse Kacheln sind gerade nicht vorrätig. Ein Tipp auf eine Kachel öffnet die Artikelseite. Plus, Minus und Kamera buchen hier direkt in diesen Lagerort.</p>`)}
- ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li><b>Ausbuchen in:</b> Normalerweise buchst du den ganzen Artikel aus, zum Beispiel eine Dose. Stellst du „Einzelteilen“ ein und trägst den Inhalt ein, etwa 10 Rollen je Packung, buchst du weiter ganze Packungen ein, aber einzelne Rollen aus. Bestand, Mindest- und Höchstbestand zählen dann in Rollen, und auf die Einkaufsliste kommen passend viele Packungen. Beim Umstellen erinnert dich die App, Mindest- und Höchstmenge anzupassen.</li><li><b>Foto:</b> Nach dem Fotografieren erkennt die App den Artikel und schlägt einen Ausschnitt ohne Hintergrund vor. Passt der Rahmen nicht, verschiebst du die Ecken. „Ganzes Foto“ übernimmt das Bild ungeschnitten.</li><li><b>Buchungsverlauf:</b> zeigt jede Ein- und Ausbuchung dieses Artikels mit Datum und Uhrzeit.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
+ ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li><b>Ausbuchen in:</b> Normalerweise buchst du den ganzen Artikel aus, zum Beispiel eine Dose. Stellst du „Einzelteilen“ ein und trägst den Inhalt ein, etwa 10 Rollen je Packung, buchst du weiter ganze Packungen ein, aber einzelne Rollen aus. Bestand, Mindest- und Höchstbestand zählen dann in Rollen, und auf die Einkaufsliste kommen passend viele Packungen. Beim Umstellen erinnert dich die App, Mindest- und Höchstmenge anzupassen.</li><li><b>Kategorie:</b> zum Beispiel „Nudeln“. Beim Scannen holt die App sie, wenn möglich, automatisch aus Open Food Facts. Bei vorhandenen Artikeln mit Barcode tippst du beim Bearbeiten auf „Abrufen“. Du kannst sie jederzeit selbst eintragen oder ändern. Suche und Statistik finden Artikel auch über ihre Kategorie, „Nudeln“ zeigt also auch Fusilli von Panzani.</li><li><b>Foto:</b> Nach dem Fotografieren erkennt die App den Artikel und schlägt einen Ausschnitt ohne Hintergrund vor. Passt der Rahmen nicht, verschiebst du die Ecken. „Ganzes Foto“ übernimmt das Bild ungeschnitten.</li><li><b>Buchungsverlauf:</b> zeigt jede Ein- und Ausbuchung dieses Artikels mit Datum und Uhrzeit.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
  ${sec('Die Einkaufsliste',`<ul><li>Die Liste ist nach Läden sortiert. Es erscheinen nur Läden, für die gerade etwas draufsteht. Artikel ohne Laden stehen unter „Sonstiges“.</li><li>Über den Button oben rechts setzt du etwas direkt auf die Liste, auch Artikel, die du noch nicht im Vorrat hast.</li><li><b>Im Laden:</b> Tippe einen Artikel an, wenn er im Wagen liegt. Er wird grün. Ein zweiter Tipp nimmt ihn wieder raus.</li><li><b>Zu Hause:</b> Tippe unten auf „Einkauf einlagern“. Die App geht die grünen Artikel nacheinander durch. Du kannst Preis und MHD ergänzen und mit „Übernehmen“ einbuchen oder einen Artikel überspringen.</li></ul>`)}
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
@@ -541,7 +574,7 @@ function finishStow(){while(stack.length>1&&cur().v==='form')stack.pop();render(
 /* ---------- Einstellungen ---------- */
 function vSettings(){
  const seg=(act,val,opts)=>`<div class="seg">${opts.map(o=>`<button data-act="${act}" data-val="${o[0]}" class="${o[0]===val?'on':''}">${o[1]}</button>`).join('')}</div>`;
- const rows=(arr,kind,field,ph)=>`<div class="list">${arr.map((o,i)=>`<div class="li"><span class="t"><b>${esc(o.name)}</b><small>${S.items.filter(it=>it[field]===o.id).length} Artikel</small></span><button class="mini" data-act="${kind}up" data-id="${o.id}"${i===0?' disabled':''} aria-label="nach oben">↑</button><button class="mini" data-act="${kind}down" data-id="${o.id}"${i===arr.length-1?' disabled':''} aria-label="nach unten">↓</button><button class="mini" data-act="${kind}ren" data-id="${o.id}" aria-label="umbenennen">✎</button><button class="mini" data-act="${kind}del" data-id="${o.id}" aria-label="löschen" style="color:var(--red)">✕</button></div>`).join('')}<div class="li"><input id="new_${kind}" placeholder="${ph}" style="flex:1" autocomplete="off"><button class="mini" data-act="${kind}add" style="padding:0 .8rem">Hinzufügen</button></div></div>`;
+ const rows=(arr,kind,field,ph)=>`<div class="list">${arr.map((o,i)=>`<div class="li">${kind==='loc'?`<span style="width:1.8rem;height:1.8rem;color:var(--accent);flex:none">${locSvg(o.icon)}</span>`:''}<span class="t"><b>${esc(o.name)}</b><small>${S.items.filter(it=>it[field]===o.id).length} Artikel</small></span><button class="mini" data-act="${kind}up" data-id="${o.id}"${i===0?' disabled':''} aria-label="nach oben">↑</button><button class="mini" data-act="${kind}down" data-id="${o.id}"${i===arr.length-1?' disabled':''} aria-label="nach unten">↓</button><button class="mini" data-act="${kind}ren" data-id="${o.id}" aria-label="umbenennen">✎</button><button class="mini" data-act="${kind}del" data-id="${o.id}" aria-label="löschen" style="color:var(--red)">✕</button></div>`).join('')}<div class="li"><input id="new_${kind}" placeholder="${ph}" style="flex:1" autocomplete="off"><button class="mini" data-act="${kind}add" style="padding:0 .8rem">Hinzufügen</button></div></div>`;
  return header('Einstellungen',{back:true})+`<main>
  <div class="sec">Lagerorte</div>${rows(S.locations,'loc','locationId','Neuer Lagerort')}
  <div class="sec">Einkaufsorte</div>${rows(S.stores,'store','storeId','Neuer Laden')}
@@ -556,7 +589,11 @@ function vSettings(){
  </main>`;
 }
 function moveIn(arr,id,dir){const i=arr.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];persist();render();}
-function addTo(arr,inputId){const inp=$('#'+inputId);const n=inp.value.trim();if(!n)return;if(arr.find(x=>x.name.toLowerCase()===n.toLowerCase())){showToast('„'+n+'“ gibt es schon');return;}arr.push({id:uid(),name:n});persist();render();}
+function addTo(arr,inputId){const inp=$('#'+inputId);const n=inp.value.trim();if(!n)return;if(arr.find(x=>x.name.toLowerCase()===n.toLowerCase())){showToast('„'+n+'“ gibt es schon');return;}arr.push(arr===S.locations?{id:uid(),name:n,icon:guessIcon(n)}:{id:uid(),name:n});persist();render();}
+function editLocSheet(id){const l=S.locations.find(x=>x.id===id);let ic=l.icon||guessIcon(l.name);
+ const sh=openSheet(`<h2>Lagerort bearbeiten</h2><label class="f"><span>Name</span><input id="rn" value="${esc(l.name)}" autocomplete="off"></label><div class="f"><span class="lbl">Symbol auf der Startseite</span><div class="icgrid">${Object.entries(LOC_ICONS).map(([k,v])=>`<button data-ic="${k}" class="${k===ic?'on':''}">${locSvg(k)}<span>${v[0]}</span></button>`).join('')}</div></div><div class="btnrow"><button class="btn" data-x="no">Abbrechen</button><button class="btn primary" data-x="ok">Speichern</button></div>`);
+ sh.onclick=e=>{const b=e.target.closest('[data-ic]');if(b){ic=b.dataset.ic;sh.querySelectorAll('[data-ic]').forEach(x=>x.classList.toggle('on',x===b));return;}
+  const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='ok'){const n=sh.querySelector('#rn').value.trim();if(!n)return;l.name=n;l.icon=ic;persist();}closeSheet();render();};}
 function renameSheet(title,arr,id){const o=arr.find(x=>x.id===id);const sh=openSheet(`<h2>${title}</h2><label class="f"><input id="rn" value="${esc(o.name)}" autocomplete="off"></label><div class="btnrow"><button class="btn" data-x="no">Abbrechen</button><button class="btn primary" data-x="ok">Speichern</button></div>`);
  sh.onclick=e=>{const x=e.target.closest('[data-x]');if(!x)return;if(x.dataset.x==='ok'){const n=sh.querySelector('#rn').value.trim();if(!n)return;o.name=n;persist();}closeSheet();render();};}
 async function delLocation(id){
@@ -586,7 +623,7 @@ function showToast(msg,undo,ms,label){const t=$('#toast');t.innerHTML=`<div clas
 function openAddSheet(mode,ctx,ean){
  const list=mode==='list';
  if(!list&&ctx.itemId){go({v:'form',mode:'book',d:draftFrom(item(ctx.itemId))});return;}
- let sel=null,loc=ctx.locationId||null,store=null,scanned=null,offMenge='';
+ let sel=null,loc=ctx.locationId||null,store=null,scanned=null,offMenge='',offCat='';
  const scope=i=>!ctx.locationId||i.locationId===ctx.locationId;
  const sh=openSheet(`<h2>${list?'Auf die Einkaufsliste':'Einbuchen'+(ctx.locationId?' in „'+esc(locName(ctx.locationId))+'“':'')}</h2>
  <div class="f"><span class="lbl">Was?</span><div class="inrow"><input id="pName" placeholder="z. B. Mais" autocomplete="off"><button class="scanbtn" id="pScan" aria-label="Barcode fotografieren">${ICON.cam}</button></div><div class="hint" id="pNote"></div></div>
@@ -610,7 +647,7 @@ function openAddSheet(mode,ctx,ean){
   unpick();note('EAN '+code+' · Produkt wird gesucht …');
   const info=await lookupProduct(code);
   if(!sh.isConnected||scanned!==code)return;
-  if(info){if(!sel){nm.value=info.name;offMenge=info.menge||'';}note('EAN '+code+' · Name aus Open Food Facts, bei Bedarf anpassen');}
+  if(info){if(!sel){nm.value=info.name;offMenge=info.menge||'';offCat=info.cat||'';}note('EAN '+code+' · Name aus Open Food Facts, bei Bedarf anpassen');}
   else{note('EAN '+code+' · Neuer Barcode. Gib einen Namen ein, die App merkt sich den Artikel unter dieser Nummer.');nm.focus();}
  }
  if(!ean)setTimeout(()=>nm.focus(),60);
@@ -628,13 +665,13 @@ function openAddSheet(mode,ctx,ean){
    let it=sel||S.items.find(i=>i.name.trim().toLowerCase()===name.toLowerCase()&&(!loc||i.locationId===loc));
    if(!it){
     if(!loc){showToast('Bitte noch antippen, wo es später gelagert wird');return;}
-    it={id:uid(),name,menge:offMenge,ean:scanned||'',locationId:loc,storeId:store,min:null,max:null,photo:null,prices:[],batches:[],created:Date.now()};S.items.push(it);
+    it={id:uid(),name,cat:offCat,menge:offMenge,ean:scanned||'',locationId:loc,storeId:store,min:null,max:null,photo:null,prices:[],batches:[],created:Date.now()};S.items.push(it);
    }else{if(scanned&&!it.ean)it.ean=scanned;if(store)it.storeId=store;}
    S.extra[it.id]=qty;persist();closeSheet();render();showToast(`${need(it)}× ${it.name} steht auf der Einkaufsliste`);return;
   }
   if(!loc){showToast('Bitte noch den Lagerort antippen');return;}
   const it=sel||S.items.find(i=>i.locationId===loc&&i.name.trim().toLowerCase()===name.toLowerCase())||null;
-  closeSheet();go({v:'form',mode:'book',d:draftFrom(it,{name:it?it.name:name,qty,locationId:loc,ean:scanned||(it?it.ean||'':''),menge:it&&it.menge?it.menge:offMenge})});
+  closeSheet();go({v:'form',mode:'book',d:draftFrom(it,{name:it?it.name:name,qty,locationId:loc,ean:scanned||(it?it.ean||'':''),menge:it&&it.menge?it.menge:offMenge,cat:it&&it.cat?it.cat:offCat})});
  };
  if(ean)applyEan(ean);
 }
@@ -739,8 +776,8 @@ async function handleScan(ctx,code,qty){
  }
  const known=S.items.find(i=>i.ean===code);
  let base={name:'',menge:'',storeId:'',photo:null};
- if(known)base={name:known.name,menge:known.menge||'',storeId:known.storeId||'',photo:known.photo||null};
- else{showToast('Produkt wird gesucht …',null,8000);const info=await lookupProduct(code);$('#toast').style.display='none';if(info)base.name=info.name,base.menge=info.menge||'';}
+ if(known)base={name:known.name,cat:known.cat||'',menge:known.menge||'',storeId:known.storeId||'',photo:known.photo||null};
+ else{showToast('Produkt wird gesucht …',null,8000);const info=await lookupProduct(code);$('#toast').style.display='none';if(info)base.name=info.name,base.menge=info.menge||'',base.cat=info.cat||'';}
  go({v:'form',mode:'book',d:draftFrom(null,Object.assign({ean:code,locationId:ctx.locationId||''},base,extra))});
  if(!base.name)showToast('Neuer Barcode: bitte einen Namen eingeben');
 }
@@ -757,14 +794,19 @@ async function decodeFile(file){
  for(const max of [1200,800,1800])for(const rot of [0,1]){const c=drawScaled(img,max,rot);for(const Bin of [Z.HybridBinarizer,Z.GlobalHistogramBinarizer]){try{return reader.decode(new Z.BinaryBitmap(new Bin(new Z.HTMLCanvasElementLuminanceSource(c))),hints).getText();}catch(e){}}}
  return null;
 }
+/* Kategorie aus Open Food Facts in ein kurzes deutsches Wort übersetzen */
+const CAT_DE={'pastas':'Nudeln','dry-pastas':'Nudeln','fresh-pastas':'Nudeln','spaghetti':'Nudeln','rices':'Reis','chocolates':'Schokolade','milk-chocolates':'Schokolade','dark-chocolates':'Schokolade','white-chocolates':'Schokolade','breads':'Brot','milks':'Milch','cheeses':'Käse','yogurts':'Joghurt','butters':'Butter','eggs':'Eier','coffees':'Kaffee','teas':'Tee','waters':'Wasser','mineral-waters':'Wasser','sodas':'Limonade','juices':'Saft','fruit-juices':'Saft','beers':'Bier','wines':'Wein','flours':'Mehl','sugars':'Zucker','salts':'Salz','spices':'Gewürze','breakfast-cereals':'Müsli & Flocken','biscuits':'Kekse','biscuits-and-cakes':'Kekse & Kuchen','chips-and-fries':'Chips','crisps':'Chips','sauces':'Soßen','tomato-sauces':'Tomatensoße','ketchup':'Ketchup','mayonnaises':'Mayonnaise','mustards':'Senf','vegetable-oils':'Öl','olive-oils':'Öl','canned-vegetables':'Gemüsekonserven','canned-corn':'Mais','sweet-corn':'Mais','canned-tomatoes':'Tomatenkonserven','canned-fishes':'Fischkonserven','tunas':'Thunfisch','canned-tunas':'Thunfisch','legumes':'Hülsenfrüchte','canned-legumes':'Hülsenfrüchte','soups':'Suppen','jams':'Marmelade','honeys':'Honig','nuts':'Nüsse','candies':'Süßigkeiten','confectioneries':'Süßigkeiten','sweet-snacks':'Süßigkeiten','salty-snacks':'Knabberzeug','frozen-foods':'Tiefkühlkost','pizzas':'Pizza','ice-creams':'Eis','meats':'Fleisch','sausages':'Wurst','hams':'Schinken','fishes':'Fisch','fruits':'Obst','vegetables':'Gemüse','toothpastes':'Zahnpasta','shampoos':'Shampoo','shower-gels':'Duschgel','soaps':'Seife','deodorants':'Deo','toilet-paper':'Toilettenpapier','paper-towels':'Küchenrolle','tissues':'Taschentücher','detergents':'Waschmittel','dishwashing-detergents':'Spülmittel'};
+function catFrom(p){const h=Array.isArray(p.categories_hierarchy)?p.categories_hierarchy:[];
+ for(let k=h.length-1;k>=0;k--){const t=String(h[k]).replace(/^[a-z]{2}:/,'');if(CAT_DE[t])return CAT_DE[t];}
+ const parts=String(p.categories||'').split(',').map(x=>x.trim().replace(/^[a-z]{2}:/,'')).filter(Boolean);return parts.length?parts[parts.length-1]:'';}
 async function lookupProduct(code){
  for(const host of ['world.openfoodfacts.org','world.openbeautyfacts.org','world.openproductsfacts.org']){
   try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),5000);
-   const r=await fetch(`https://${host}/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_de,brands,quantity`,{signal:ctl.signal});clearTimeout(t);
+   const r=await fetch(`https://${host}/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,product_name_de,brands,quantity,categories,categories_hierarchy&lc=de`,{signal:ctl.signal});clearTimeout(t);
    if(!r.ok)continue;const j=await r.json();if(j.status!==1||!j.product)continue;
    const p=j.product;let name=String(p.product_name_de||p.product_name||'').trim();const brand=String(p.brands||'').split(',')[0].trim();
    if(name&&brand&&!name.toLowerCase().includes(brand.toLowerCase()))name=brand+' '+name;
-   if(name)return{name,menge:String(p.quantity||'').trim()};
+   if(name)return{name,menge:String(p.quantity||'').trim(),cat:catFrom(p)};
   }catch(e){}
  }
  return null;
@@ -848,30 +890,46 @@ photoInput.addEventListener('change',async()=>{const f=photoInput.files[0];photo
  openCropper(img,async r=>{if(!r)return;try{const url=cropToJpeg(img,r);const id=uid();photos[id]=url;await dbPut('photos',id,url);cb(id);}catch(e){showToast('Das Foto konnte nicht gespeichert werden');}});
 });
 function cropToJpeg(img,r){const m=900,s=Math.min(1,m/Math.max(r.w,r.h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.w*s));c.height=Math.max(1,Math.round(r.h*s));c.getContext('2d').drawImage(img,r.x,r.y,r.w,r.h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.8);}
-/* Artikel automatisch erkennen: Hintergrundfarbe vom Bildrand schätzen, alles deutlich Abweichende ist der Artikel */
+/* Artikel automatisch erkennen: Hintergrund als Farbverlauf aus dem Bildrand schätzen (gleicht ungleichmäßiges Licht aus),
+   abweichende Pixel markieren, Rauschen entfernen und die größte zusammenhängende Fläche nahe der Bildmitte nehmen */
 function autoBox(img){try{
- const W=img.naturalWidth,H=img.naturalHeight,sc=Math.min(1,240/Math.max(W,H));const w=Math.max(8,Math.round(W*sc)),h=Math.max(8,Math.round(H*sc));
+ const W=img.naturalWidth,H=img.naturalHeight,sc=Math.min(1,256/Math.max(W,H));const w=Math.max(16,Math.round(W*sc)),h=Math.max(16,Math.round(H*sc));
  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
- const bw=Math.max(2,Math.round(Math.min(w,h)*.04));const isB=(i,j)=>i<bw||j<bw||i>=w-bw||j>=h-bw;
- const R=[],G=[],B=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(isB(i,j)){const k=(j*w+i)*4;R.push(d[k]);G.push(d[k+1]);B.push(d[k+2]);}
- const med=a=>{a.sort((p,q)=>p-q);return a[a.length>>1];};const br=med(R),bgc=med(G),bb=med(B);
- const dist=k=>Math.abs(d[k]-br)+Math.abs(d[k+1]-bgc)+Math.abs(d[k+2]-bb);
- const bd=[];for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(isB(i,j))bd.push(dist((j*w+i)*4));bd.sort((p,q)=>p-q);
- const thr=Math.max(45,bd[Math.floor(bd.length*.9)]*1.3);
- const rows=new Array(h).fill(0),cols=new Array(w).fill(0);
- for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(dist((j*w+i)*4)>thr){rows[j]++;cols[i]++;}
- const rmin=Math.max(2,w*.04),cmin=Math.max(2,h*.04);
- const first=(a,m)=>a.findIndex(v=>v>m),last=(a,m)=>{for(let k=a.length-1;k>=0;k--)if(a[k]>m)return k;return -1;};
- let y0=first(rows,rmin),y1=last(rows,rmin),x0=first(cols,cmin),x1=last(cols,cmin);
- if(y0<0||x0<0)return null;const area=(x1-x0+1)*(y1-y0+1);if(area>w*h*.92||area<w*h*.03)return null;
- const pad=Math.round(Math.max(w,h)*.03);x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
+ const bw=Math.max(2,Math.round(Math.min(w,h)*.05));const isB=(i,j)=>i<bw||j<bw||i>=w-bw||j>=h-bw;
+ // Hintergrund je Farbkanal als gewölbte Fläche (quadratisch in x und y) an die Randpixel anpassen
+ const feat=(u,v)=>[1,u,v,u*u,v*v,u*v];const NN=6;const A=Array.from({length:NN},()=>new Float64Array(NN));const rhs=[0,1,2].map(()=>new Float64Array(NN));
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(isB(i,j)){const k=(j*w+i)*4,f=feat(i/w,j/h);for(let r1=0;r1<NN;r1++){for(let c1=0;c1<NN;c1++)A[r1][c1]+=f[r1]*f[c1];for(let ch=0;ch<3;ch++)rhs[ch][r1]+=f[r1]*d[k+ch];}}
+ const solve=bv=>{const M=A.map((row,ix)=>[...row,bv[ix]]);for(let col=0;col<NN;col++){let pv=col;for(let rr=col+1;rr<NN;rr++)if(Math.abs(M[rr][col])>Math.abs(M[pv][col]))pv=rr;[M[col],M[pv]]=[M[pv],M[col]];const dg=M[col][col]||1e-9;for(let rr=0;rr<NN;rr++)if(rr!==col){const fc=M[rr][col]/dg;for(let cc=col;cc<=NN;cc++)M[rr][cc]-=fc*M[col][cc];}}return M.map((row,ix)=>row[NN]/(row[ix]||1e-9));};
+ const P=[0,1,2].map(ch=>solve(rhs[ch]));
+ // Abstand: Farbton zählt voll, reine Helligkeit (Schatten, Licht) nur abgeschwächt
+ const dist=new Float32Array(w*h);const bd=[];
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*4,f=feat(i/w,j/h);const e=[0,1,2].map(ch=>{let v=0;for(let t=0;t<NN;t++)v+=P[ch][t]*f[t];return d[k+ch]-v;});
+  const L=(e[0]+e[1]+e[2])/3;const s2=2*(Math.abs(e[0]-L)+Math.abs(e[1]-L)+Math.abs(e[2]-L))+1.0*Math.abs(L);dist[j*w+i]=s2;if(isB(i,j))bd.push(s2);}
+ bd.sort((p,q)=>p-q);const thr=Math.max(48,bd[Math.floor(bd.length*.95)]*1.5);
+ // Maske, dann einmal erodieren gegen Maserung und Rauschen
+ const m0=new Uint8Array(w*h);for(let q=0;q<w*h;q++)m0[q]=dist[q]>thr?1:0;
+ const m=new Uint8Array(w*h);for(let j=1;j<h-1;j++)for(let i=1;i<w-1;i++){const q=j*w+i;m[q]=m0[q]&m0[q-1]&m0[q+1]&m0[q-w]&m0[q+w];}
+ // zusammenhängende Flächen suchen
+ const lab=new Int32Array(w*h).fill(-1),comps=[];const st=new Int32Array(w*h);
+ for(let q0=0;q0<w*h;q0++){if(!m[q0]||lab[q0]>=0)continue;let sp=0;st[sp++]=q0;lab[q0]=comps.length;let a=0,x0=w,y0=h,x1=0,y1=0,cx=0,cy=0;
+  while(sp){const q=st[--sp];const i=q%w,j=(q/w)|0;a++;cx+=i;cy+=j;if(i<x0)x0=i;if(i>x1)x1=i;if(j<y0)y0=j;if(j>y1)y1=j;
+   for(const nq of [q-1,q+1,q-w,q+w]){if(nq<0||nq>=w*h)continue;if((nq===q-1&&i===0)||(nq===q+1&&i===w-1))continue;if(m[nq]&&lab[nq]<0){lab[nq]=comps.length;st[sp++]=nq;}}}
+  comps.push({a,x0,y0,x1,y1,cx:cx/a,cy:cy/a});}
+ if(!comps.length)return null;
+ const score=cp=>{const dx=(cp.cx/w-.5),dy=(cp.cy/h-.5);return cp.a*(1-Math.min(.8,Math.sqrt(dx*dx+dy*dy)));};
+ comps.sort((p,q)=>score(q)-score(p));const best=Object.assign({},comps[0]);
+ // Teile desselben Artikels (z. B. Schrift, helles Etikett) dazunehmen, wenn sie im oder dicht am Hauptteil liegen
+ const g=Math.round(Math.max(w,h)*.02);
+ for(const cp of comps.slice(1)){if(cp.a<w*h*.002)continue;if(cp.x1>=best.x0-g&&cp.x0<=best.x1+g&&cp.y1>=best.y0-g&&cp.y0<=best.y1+g){best.x0=Math.min(best.x0,cp.x0);best.y0=Math.min(best.y0,cp.y0);best.x1=Math.max(best.x1,cp.x1);best.y1=Math.max(best.y1,cp.y1);}}
+ let {x0,y0,x1,y1}=best;const area=(x1-x0+1)*(y1-y0+1);if(area>w*h*.95||area<w*h*.02)return null;
+ const pad=1;x0=Math.max(0,x0-pad);y0=Math.max(0,y0-pad);x1=Math.min(w-1,x1+pad);y1=Math.min(h-1,y1+pad);
  return{x:x0/sc,y:y0/sc,w:Math.min(W-x0/sc,(x1-x0+1)/sc),h:Math.min(H-y0/sc,(y1-y0+1)/sc)};
 }catch(e){return null;}}
 /* Zuschneide-Ansicht mit verschiebbaren Ecken */
 function openCropper(img,cb){
  const W=img.naturalWidth,H=img.naturalHeight;const auto=autoBox(img);let r=auto||{x:0,y:0,w:W,h:H};
  const ov=document.createElement('div');ov.id='cropper';
- ov.innerHTML=`<div class="chint">${auto?'Artikel erkannt. Passt der Rahmen? Sonst die Ecken verschieben.':'Rahmen um den Artikel ziehen, dazu die Ecken verschieben.'}</div><div class="cwrap"><img alt=""><div class="crect"><i data-h="nw"></i><i data-h="ne"></i><i data-h="sw"></i><i data-h="se"></i></div></div><div class="cbar"><button class="btn" data-c="cancel">Abbrechen</button><button class="btn" data-c="full">Ganzes Foto</button><button class="btn green" data-c="ok">Übernehmen</button></div>`;
+ ov.innerHTML=`<div class="chint">${auto?'Artikel erkannt. Passt der Rahmen? Sonst die Ecken verschieben.':'Rahmen um den Artikel ziehen, dazu die Ecken verschieben.'}</div><div class="cwrap"><img alt=""><div class="crect"><i class="nw"></i><i class="ne"></i><i class="sw"></i><i class="se"></i></div></div><div class="cbar"><button class="btn" data-c="cancel">Abbrechen</button><button class="btn" data-c="full">Ganzes Foto</button><button class="btn green" data-c="ok">Übernehmen</button></div>`;
  document.body.appendChild(ov);
  const im=ov.querySelector('img'),rect=ov.querySelector('.crect'),wrap=ov.querySelector('.cwrap');
  const geom=()=>{const b=im.getBoundingClientRect(),wb=wrap.getBoundingClientRect();return{ox:b.left-wb.left,oy:b.top-wb.top,s:b.width/W};};
@@ -879,15 +937,19 @@ function openCropper(img,cb){
  im.onload=draw;im.src=img.src;if(im.complete)requestAnimationFrame(draw);
  const onRs=()=>draw();window.addEventListener('resize',onRs);
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- rect.addEventListener('pointerdown',e=>{e.preventDefault();const hd=e.target.dataset.h||'move';const g=geom();const sx=e.clientX,sy=e.clientY,r0=Object.assign({},r),min=40/g.s;
-  rect.setPointerCapture(e.pointerId);
-  const mv=ev=>{const dx=(ev.clientX-sx)/g.s,dy=(ev.clientY-sy)/g.s;let{x,y,w,h}=r0;
-   if(hd==='move'){x=clamp(x+dx,0,W-w);y=clamp(y+dy,0,H-h);}
-   else{if(hd.includes('w')){const nx=clamp(x+dx,0,x+w-min);w+=x-nx;x=nx;}if(hd.includes('e'))w=clamp(w+dx,min,W-x);
-    if(hd.includes('n')){const ny=clamp(y+dy,0,y+h-min);h+=y-ny;y=ny;}if(hd.includes('s'))h=clamp(h+dy,min,H-y);}
-   r={x,y,w,h};draw();};
-  const up=()=>{rect.removeEventListener('pointermove',mv);rect.removeEventListener('pointerup',up);rect.removeEventListener('pointercancel',up);};
-  rect.addEventListener('pointermove',mv);rect.addEventListener('pointerup',up);rect.addEventListener('pointercancel',up);});
+ // Ecke über die Nähe zum Finger bestimmen (großzügiger Greifbereich), sonst Rahmen verschieben
+ let drag=null;
+ wrap.addEventListener('pointerdown',e=>{e.preventDefault();const g=geom(),wb=wrap.getBoundingClientRect();const px=e.clientX-wb.left,py=e.clientY-wb.top;
+  const L=g.ox+r.x*g.s,T=g.oy+r.y*g.s,R=L+r.w*g.s,B=T+r.h*g.s,rad=Math.max(44,Math.min(r.w,r.h)*g.s*.3);
+  const cs=[['nw',L,T],['ne',R,T],['sw',L,B],['se',R,B]].map(c=>[c[0],Math.hypot(px-c[1],py-c[2])]).sort((p,q)=>p[1]-q[1]);
+  let hd=null;if(cs[0][1]<=rad)hd=cs[0][0];else if(px>=L&&px<=R&&py>=T&&py<=B)hd='move';if(!hd)return;
+  drag={hd,id:e.pointerId,sx:e.clientX,sy:e.clientY,r0:Object.assign({},r),s:g.s};try{wrap.setPointerCapture(e.pointerId);}catch(x){}});
+ wrap.addEventListener('pointermove',ev=>{if(!drag||ev.pointerId!==drag.id)return;ev.preventDefault();const{hd,s:sc0,r0}=drag;const dx=(ev.clientX-drag.sx)/sc0,dy=(ev.clientY-drag.sy)/sc0,min=40/sc0;let{x,y,w,h}=r0;
+  if(hd==='move'){x=clamp(x+dx,0,W-w);y=clamp(y+dy,0,H-h);}
+  else{if(hd.includes('w')){const nx=clamp(x+dx,0,x+w-min);w+=x-nx;x=nx;}if(hd.includes('e'))w=clamp(w+dx,min,W-x);
+   if(hd.includes('n')){const ny=clamp(y+dy,0,y+h-min);h+=y-ny;y=ny;}if(hd.includes('s'))h=clamp(h+dy,min,H-y);}
+  r={x,y,w,h};draw();});
+ const end=ev=>{if(drag&&ev.pointerId===drag.id)drag=null;};wrap.addEventListener('pointerup',end);wrap.addEventListener('pointercancel',end);
  ov.querySelector('.cbar').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;window.removeEventListener('resize',onRs);ov.remove();
   if(b.dataset.c==='ok')cb(r);else if(b.dataset.c==='full')cb({x:0,y:0,w:W,h:H});else cb(null);};
 }
@@ -923,6 +985,7 @@ $('#app').addEventListener('click',e=>{
   case 'search':go({v:'search',q:''});setTimeout(()=>{const i=$('#sQ');if(i)i.focus();},60);break;
   case 'help':go({v:'help'});break;
   case 'stats':go({v:'stats',p:'year'});break;
+  case 'fetchcat':{const code=String(v.d.ean||'').trim();if(!code)break;showToast('Kategorie wird abgerufen …',null,8000);lookupProduct(code).then(info=>{$('#toast').style.display='none';if(cur()!==v)return;if(info&&info.cat){v.d.cat=info.cat;render();showToast('Kategorie: '+info.cat);}else showToast('Keine Kategorie gefunden, bitte selbst eintragen');});break;}
   case 'period':v.p=b.dataset.val;render();break;
   case 'stall':v.f=b.dataset.q;v.sel=null;render();break;
   case 'stsel':{const it=item(id);v.sel=id;v.f=it?it.name:'';render();break;}
@@ -960,7 +1023,7 @@ $('#app').addEventListener('click',e=>{
   case 'theme':S.settings.theme=b.dataset.val;persist();render();break;
   case 'locup':case 'locdown':moveIn(S.locations,id,a==='locup'?-1:1);break;
   case 'storeup':case 'storedown':moveIn(S.stores,id,a==='storeup'?-1:1);break;
-  case 'locren':renameSheet('Lagerort umbenennen',S.locations,id);break;
+  case 'locren':editLocSheet(id);break;
   case 'storeren':renameSheet('Laden umbenennen',S.stores,id);break;
   case 'locdel':delLocation(id);break;
   case 'storedel':delStore(id);break;
