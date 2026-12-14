@@ -5,7 +5,9 @@ alt=$(git rev-parse HEAD)
 git pull -q || exit 0
 neu=$(git rev-parse HEAD)
 [ "$alt" = "$neu" ] && exit 0
-if git diff --name-only "$alt" "$neu" | grep -qE '^(server\.py|docker-compose\.yml)$'; then
-  docker compose up -d
+geaendert=$(git diff --name-only "$alt" "$neu")
+if echo "$geaendert" | grep -qE '^(Dockerfile|docker-compose\.yml)$'; then
+  docker compose up -d --build
+elif echo "$geaendert" | grep -qE '^server\.py$'; then
   docker compose restart
 fi

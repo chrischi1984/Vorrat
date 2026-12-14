@@ -317,6 +317,167 @@ def siri(text):
         return msg
 
 
+# ---------------------------------------------------------------------------
+# Mitteilungen (Web Push): taeglicher MHD-Hinweis aufs iPhone
+# ---------------------------------------------------------------------------
+from datetime import datetime, timedelta
+try:
+    from zoneinfo import ZoneInfo
+    TZ = ZoneInfo(os.environ.get('TZ_NAME', 'Europe/Berlin'))
+except Exception:
+    TZ = None
+PUSH_DIR = os.path.join(DATA_DIR, 'mitteilungen')
+os.makedirs(PUSH_DIR, exist_ok=True)
+PUSH_CFG = os.path.join(PUSH_DIR, 'einstellungen.json')
+PUSH_KEY = os.path.join(PUSH_DIR, 'vapid_privat.pem')
+push_lock = threading.Lock()
+
+
+def now_local():
+    return datetime.now(TZ) if TZ else datetime.now()
+
+
+def push_cfg():
+    try:
+        with open(PUSH_CFG, 'rb') as f:
+            c = json.loads(f.read())
+    except FileNotFoundError:
+        c = {}
+    c.setdefault('hour', 8)
+    c.setdefault('subs', [])
+    c.setdefault('last', None)
+    return c
+
+
+def push_save(c):
+    write_atomic(PUSH_CFG, json.dumps(c, ensure_ascii=False, indent=1).encode())
+
+
+def vapid():
+    from py_vapid import Vapid02
+    if not os.path.exists(PUSH_KEY):
+        v = Vapid02()
+        v.generate_keys()
+        v.save_key(PUSH_KEY)
+    return Vapid02.from_file(PUSH_KEY)
+
+
+def vapid_public():
+    from cryptography.hazmat.primitives import serialization
+    pk = vapid().public_key.public_bytes(serialization.Encoding.X962,
+                                         serialization.PublicFormat.UncompressedPoint)
+    return base64.urlsafe_b64encode(pk).decode().rstrip('=')
+
+
+def days_between(a, b):
+    return (date.fromisoformat(b) - date.fromisoformat(a)).days
+
+
+def left_text(n):
+    if n < -1:
+        return 'seit %d Tagen abgelaufen' % -n
+    if n == -1:
+        return 'seit gestern abgelaufen'
+    if n == 0:
+        return 'läuft heute ab'
+    if n == 1:
+        return 'noch 1 Tag'
+    return 'noch %d Tage' % n
+
+
+def mhd_due(S, today):
+    """Gleiche Regel wie in der App: frisch (hoechstens 90 Tage haltbar) -> 1 Tag vorher, sonst 14 Tage."""
+    out = []
+    for it in S.get('items') or []:
+        groups = {}
+        for b in it.get('batches') or []:
+            if not float(b.get('qty') or 0) > 0 or not b.get('mhd'):
+                continue
+            g = groups.setdefault(b['mhd'], {'qty': 0, 'added': b.get('added')})
+            g['qty'] += float(b['qty'])
+            if b.get('added') and (not g['added'] or b['added'] < g['added']):
+                g['added'] = b['added']
+        for mhd, g in groups.items():
+            try:
+                fresh = days_between(g['added'] or today, mhd) <= 90
+                left = days_between(today, mhd)
+            except ValueError:
+                continue
+            if left <= (1 if fresh else 14):
+                out.append((left, it['name'], mhd))
+    return sorted(out)
+
+
+def mhd_message(S, today):
+    due = mhd_due(S, today)
+    if not due:
+        return None
+    gone = len([d for d in due if d[0] < 0])
+    soon = len(due) - gone
+    parts = []
+    if gone:
+        parts.append('%d abgelaufen' % gone)
+    if soon:
+        parts.append('%d %s bald ab' % (soon, 'läuft' if soon == 1 else 'laufen'))
+    title = 'Vorrat: ' + ', '.join(parts)
+    if len(due) == 1:
+        title = 'Vorrat: %s' % due[0][1]
+    lines = ['%s: %s' % (n, left_text(l)) for l, n, _ in due[:4]]
+    if len(due) > 4:
+        lines.append('und %d weitere' % (len(due) - 4))
+    return {'title': title, 'body': '\n'.join(lines), 'url': './#mhd'}
+
+
+def push_send(payload, only=None):
+    """An alle angemeldeten Geraete schicken. Abgemeldete Geraete fliegen raus."""
+    from pywebpush import webpush, WebPushException
+    with push_lock:
+        c = push_cfg()
+        v = vapid()
+        ok, dead = 0, []
+        for sub in c['subs']:
+            if only and sub.get('endpoint') != only:
+                continue
+            try:
+                webpush(sub, json.dumps(payload, ensure_ascii=False), vapid_private_key=v,
+                        vapid_claims={'sub': sub.get('_sub') or 'mailto:vorrat@vorrat-app.de'},
+                        ttl=12 * 3600, timeout=20)
+                ok += 1
+            except WebPushException as e:
+                code = getattr(e.response, 'status_code', None)
+                print('Push-Fehler', code, str(e)[:200], flush=True)
+                if code in (404, 410):
+                    dead.append(sub['endpoint'])
+            except Exception as e:
+                print('Push-Fehler', repr(e)[:200], flush=True)
+        if dead:
+            c['subs'] = [x for x in c['subs'] if x['endpoint'] not in dead]
+            push_save(c)
+        return ok
+
+
+def push_loop():
+    """Jede Minute pruefen: Ist die Uhrzeit erreicht und heute noch nichts verschickt?"""
+    while True:
+        try:
+            n = now_local()
+            c = push_cfg()
+            today = n.date().isoformat()
+            if c['subs'] and c.get('hour') is not None and n.hour >= int(c['hour']) and c.get('last') != today:
+                with lock:
+                    S = (load_state() or {}).get('state') or {}
+                msg = mhd_message(S, today)
+                if msg:
+                    push_send(msg)
+                with push_lock:
+                    c = push_cfg()
+                    c['last'] = today
+                    push_save(c)
+        except Exception as e:
+            print('Mitteilungs-Schleife:', repr(e), flush=True)
+        time.sleep(60)
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'Vorrat'
 
@@ -362,6 +523,59 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:  # nie abstuerzen
             self.send(500, {'error': repr(e)})
 
+    def push_api(self, p, m):
+        if p == 'info' and m == 'GET':
+            c = push_cfg()
+            try:
+                key = vapid_public()
+            except Exception as e:
+                return self.send(200, {'available': False, 'error': repr(e)})
+            return self.send(200, {'available': True, 'key': key, 'hour': c['hour'], 'devices': len(c['subs']),
+                                   'endpoints': [x['endpoint'][-24:] for x in c['subs']]},
+                             extra={'Cache-Control': 'no-store'})
+        if m != 'POST':
+            return self.send(405, {'error': 'nicht erlaubt'})
+        req = json.loads(self.body() or b'{}')
+        if p == 'subscribe':
+            sub = req.get('sub') or {}
+            if not (isinstance(sub, dict) and str(sub.get('endpoint', '')).startswith('https://') and sub.get('keys')):
+                raise ValueError('keine Anmeldung')
+            origin = self.headers.get('Origin') or ''
+            entry = {'endpoint': sub['endpoint'], 'keys': sub['keys'], 'added': int(time.time()),
+                     '_sub': origin if origin.startswith('https://') else None}
+            with push_lock:
+                c = push_cfg()
+                c['subs'] = [x for x in c['subs'] if x['endpoint'] != entry['endpoint']] + [entry]
+                push_save(c)
+            return self.send(200, {'ok': True, 'devices': len(c['subs'])})
+        if p == 'unsubscribe':
+            with push_lock:
+                c = push_cfg()
+                c['subs'] = [x for x in c['subs'] if x['endpoint'] != req.get('endpoint')]
+                push_save(c)
+            return self.send(200, {'ok': True})
+        if p == 'settings':
+            h = req.get('hour')
+            if not (isinstance(h, int) and 0 <= h <= 23):
+                raise ValueError('Uhrzeit')
+            with push_lock:
+                c = push_cfg()
+                if c['hour'] != h:
+                    c['hour'] = h
+                    # neue Uhrzeit liegt heute noch vor uns -> heute nochmal erlauben
+                    if now_local().hour < h:
+                        c['last'] = None
+                push_save(c)
+            return self.send(200, {'ok': True})
+        if p == 'test':
+            with lock:
+                S = (load_state() or {}).get('state') or {}
+            msg = mhd_message(S, now_local().date().isoformat()) or {
+                'title': 'Vorrat', 'body': 'Mitteilungen funktionieren. Gerade läuft kein MHD ab.', 'url': './#mhd'}
+            n = push_send(msg, req.get('endpoint'))
+            return self.send(200, {'ok': n > 0, 'sent': n})
+        return self.send(404, {'error': 'unbekannt'})
+
     def static(self, path):
         name = path.lstrip('/') or 'index.html'
         ext = os.path.splitext(name)[1].lower()
@@ -393,6 +607,8 @@ class H(BaseHTTPRequestHandler):
                 from urllib.parse import parse_qs
                 text = (parse_qs(urlparse(self.path).query).get('text') or [''])[0]
             return self.send(200, siri(text), 'text/plain; charset=utf-8', {'Cache-Control': 'no-store'})
+        if p.startswith('push/'):
+            return self.push_api(p[5:], m)
         if p == 'state':
             if m == 'GET':
                 with lock:
@@ -453,4 +669,5 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     print('Vorrat-Server laeuft auf Port %d, Daten in %s' % (PORT, DATA_DIR), flush=True)
+    threading.Thread(target=push_loop, daemon=True).start()
     ThreadingHTTPServer(('0.0.0.0', PORT), H).serve_forever()

@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Vorrat">
 <meta name="theme-color" content="#d6e8fb">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.png">
 <title>Vorrat</title>
 <meta name="claude:search" content="Eine Vorrats-App fürs Handy: Lebensmittel und Haushaltsartikel nach Lagerorten wie Kühlschrank, TK, Kammer und Bad erfassen, mit grünem Plus ein- und rotem Minus ausbuchen oder per Kamera den Barcode erkennen lassen. Artikel erscheinen als Foto-Kacheln mit Anzahl, Details zeigen EAN, Preis-Historie, MHD, Kaufort und Mindest-/Höchstbestand. Eine Einkaufsliste nach Läden füllt sich automatisch, Eine MHD-Übersicht trennt frische und haltbare Artikel und warnt rechtzeitig vor Ablauf. Hell- und Dunkelmodus und Sicherung inklusive.">
@@ -223,7 +224,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.35';
+const APP_VERSION='1.36';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -606,7 +607,7 @@ function vHelp(){
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
  ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Mit dem Filterfeld grenzt du die Auswertung ein: Tippe zum Beispiel „Nudeln“ und wähle „Alle mit „Nudeln“ anzeigen“ oder einen einzelnen Artikel aus der Vorschlagsliste. Das ✕ hebt den Filter wieder auf. Ausgewertet werden alle Buchungen ab Version 1.16.</p><p>Oben rechts öffnet <b>Buchungsverlauf</b> alle Buchungen, nach Tagen sortiert. Tippst du eine an, kannst du sie <b>rückgängig machen</b>: Bestand und Statistik werden zurückgesetzt. Oder du markierst sie <b>als Korrektur</b>: Der Bestand bleibt, die Buchung zählt aber nicht mehr in der Statistik. Das ist praktisch, wenn du eine Fehlbuchung schon von Hand ausgeglichen hast.</p>`)}
- ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
+ ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Mitteilungen</b> (nur auf dem Pi): Einmal einschalten, dann meldet sich Vorrat jeden Tag zur gewählten Uhrzeit, wenn ein MHD bald abläuft oder abgelaufen ist. Das geht nur, wenn Vorrat über das Symbol auf dem Home-Bildschirm geöffnet ist.</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
  <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
  </main>`;
 }
@@ -662,6 +663,7 @@ function finishStow(){while(stack.length>1&&cur().v==='form')stack.pop();render(
 function vSettings(){
  const seg=(act,val,opts)=>`<div class="seg">${opts.map(o=>`<button data-act="${act}" data-val="${o[0]}" class="${o[0]===val?'on':''}">${o[1]}</button>`).join('')}</div>`;
  const rows=(arr,kind,field,ph)=>`<div class="list">${arr.map((o,i)=>`<div class="li">${kind==='loc'?`<span style="width:1.8rem;height:1.8rem;color:var(--accent);flex:none">${locSvg(o.icon)}</span>`:''}<span class="t"><b>${esc(o.name)}</b><small>${S.items.filter(it=>it[field]===o.id).length} Artikel</small></span><button class="mini" data-act="${kind}up" data-id="${o.id}"${i===0?' disabled':''} aria-label="nach oben">↑</button><button class="mini" data-act="${kind}down" data-id="${o.id}"${i===arr.length-1?' disabled':''} aria-label="nach unten">↓</button><button class="mini" data-act="${kind}ren" data-id="${o.id}" aria-label="umbenennen">✎</button><button class="mini" data-act="${kind}del" data-id="${o.id}" aria-label="löschen" style="color:var(--red)">✕</button></div>`).join('')}<div class="li"><input id="new_${kind}" placeholder="${ph}" style="flex:1" autocomplete="off"><button class="mini" data-act="${kind}add" style="padding:0 .8rem">Hinzufügen</button></div></div>`;
+ if(srv)setTimeout(pushUI,0);
  return header('Einstellungen',{back:true})+`<main>
  <div class="sec">Lagerorte</div>${rows(S.locations,'loc','locationId','Neuer Lagerort')}
  <div class="sec">Einkaufsorte</div>${rows(S.stores,'store','storeId','Neuer Laden')}
@@ -669,6 +671,7 @@ function vSettings(){
  <div class="sec">Schriftgröße</div>${seg('font',S.settings.font,[['s','Klein'],['m','Mittel'],['l','Groß']])}
  <div class="sec">Darstellung</div>${seg('theme',S.settings.theme,[['light','Hell'],['dark','Dunkel'],['auto','Automatisch']])}
  <div class="sec">Fotos zuschneiden</div>${seg('cut',S.settings.cut==='frame'?'frame':'ai',[['ai','KI-Freisteller'],['frame','Nur Rahmen']])}
+ ${srv?'<div class="sec">Mitteilungen</div><div id="pushBox"><div class="hint" style="margin:0 .3rem">Wird geladen …</div></div>':''}
  <div class="sec">Daten</div>
  <button class="btn" data-act="export">Sicherung exportieren</button>
  <button class="btn" data-act="import">Sicherung wiederherstellen</button>
@@ -1225,6 +1228,39 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if
  setVV();if(window.visualViewport){visualViewport.addEventListener('resize',setVV);visualViewport.addEventListener('scroll',setVV);}addEventListener('resize',setVV);
  document.addEventListener('focusin',e=>{const t=e.target;if(!t||!t.closest)return;const bd=t.closest('.backdrop');if(!bd)return;if(t.tagName==='INPUT'&&!/^(date|checkbox|radio|file|number)$/.test(t.type)){bd.classList.add('kb');setVV();const sh=bd.querySelector('.sheet');if(sh)sh.scrollTop=0;}});
 })();
+
+/* ---------- Mitteilungen (nur mit Server auf dem Pi) ---------- */
+const b64u8=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;};
+const postJ=(u,o)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o||{})}).then(srvOk).then(r=>r.json());
+async function pushUI(){
+ const box=$('#pushBox');if(!box)return;const H=h=>{box.innerHTML=h;};
+ const sup='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+ const standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+ if(!sup){H(`<div class="hint" style="margin:0 .3rem">${standalone?'Dieses iPhone kann noch keine Mitteilungen von Web-Apps empfangen. Dafür braucht es iOS 16.4 oder neuer.':'Mitteilungen gehen nur, wenn du Vorrat über das Symbol auf dem Home-Bildschirm öffnest. Leg die Seite dafür in Safari über „Teilen → Zum Home-Bildschirm“ an.'}</div>`);return;}
+ let info,reg,sub;
+ try{info=await (await srvOk(await fetch('api/push/info',{cache:'no-store'}))).json();}catch(e){H('<div class="hint" style="margin:0 .3rem">Der Server antwortet gerade nicht.</div>');return;}
+ if(!info.available){H('<div class="hint" style="margin:0 .3rem">Auf dem Pi fehlen noch die Bausteine für Mitteilungen. Dort einmal „docker compose up -d --build“ ausführen.</div>');return;}
+ try{reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;sub=await reg.pushManager.getSubscription();}catch(e){H('<div class="hint" style="margin:0 .3rem">Mitteilungen konnten nicht vorbereitet werden.</div>');return;}
+ const on=!!sub&&Notification.permission==='granted';
+ const hrs=[];for(let h=5;h<=22;h++)hrs.push(h);
+ if(!hrs.includes(info.hour))hrs.unshift(info.hour);
+ H(`<div class="hint" style="margin:0 .3rem .5rem"><b>${on?'Eingeschaltet.':'Ausgeschaltet.'}</b> Einmal am Tag meldet sich Vorrat, wenn ein MHD bald abläuft oder schon abgelaufen ist. Tippst du auf die Mitteilung, öffnet sich die MHD-Liste.</div>
+ <label class="f"><span>Uhrzeit</span><select id="pushH">${hrs.map(h=>`<option value="${h}"${h===info.hour?' selected':''}>${h}:00 Uhr</option>`).join('')}</select></label>
+ ${on?'<button class="btn" id="pushT">Testmitteilung senden</button><button class="btn danger" id="pushOff">Mitteilungen ausschalten</button>':'<button class="btn green" id="pushOn">Mitteilungen einschalten</button>'}`);
+ box.querySelector('#pushH').onchange=async e=>{try{await postJ('api/push/settings',{hour:+e.target.value});showToast(`Mitteilungen jetzt um ${e.target.value}:00 Uhr`);}catch(x){showToast('Konnte die Uhrzeit nicht speichern');}};
+ const bOn=box.querySelector('#pushOn');
+ if(bOn)bOn.onclick=async()=>{
+  let perm;try{perm=await Notification.requestPermission();}catch(e){perm='denied';}
+  if(perm!=='granted'){showToast('Mitteilungen sind für Vorrat nicht erlaubt. Du kannst sie in den iPhone-Einstellungen unter Mitteilungen → Vorrat erlauben.',null,9000);return;}
+  try{const s2=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u8(info.key)});await postJ('api/push/subscribe',{sub:s2.toJSON()});showToast('Mitteilungen sind eingeschaltet');}
+  catch(e){showToast('Einschalten hat nicht geklappt: '+(e&&e.message||e),null,8000);}
+  pushUI();};
+ const bT=box.querySelector('#pushT');
+ if(bT)bT.onclick=async()=>{try{const r=await postJ('api/push/test',{endpoint:sub.endpoint});showToast(r.ok?'Testmitteilung ist unterwegs':'Die Mitteilung kam nicht an. Schalte sie einmal aus und wieder ein.',null,6000);}catch(e){showToast('Der Server antwortet gerade nicht');}};
+ const bOff=box.querySelector('#pushOff');
+ if(bOff)bOff.onclick=async()=>{try{await postJ('api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();showToast('Mitteilungen sind ausgeschaltet');}catch(e){showToast('Ausschalten hat nicht geklappt');}pushUI();};
+}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open==='mhd')go({v:'mhd'});});
 /* ---------- Start ---------- */
 (async function init(){
  let fresh=false;
@@ -1238,6 +1274,8 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if
  }
  if(!S)S=defaults();
  normalize();if(!memMode)gcPhotos();persist();
+ if(srv&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if(location.hash==='#mhd'){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}stack=[{v:'home'},{v:'mhd'}];}
  if(fresh){render();showToast('Willkommen auf dem Pi! Spiel jetzt deine Sicherung vom iPhone ein.',()=>importInput.click(),20000,'Einspielen');return;}
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
  render();

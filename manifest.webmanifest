@@ -1,0 +1,11 @@
+{
+  "name": "Vorrat",
+  "short_name": "Vorrat",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#d6e8fb",
+  "theme_color": "#d6e8fb",
+  "lang": "de",
+  "icons": [{ "src": "icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }]
+}
