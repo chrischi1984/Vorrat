@@ -224,7 +224,23 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.36';
+const APP_VERSION='1.37';
+/* Versionshistorie: neue Versionen oben ergänzen */
+const VERSIONS=[
+ ['1.37','14.12.2026',['Versionshistorie in der Anleitung']],
+ ['1.36','14.12.2026',['MHD-Mitteilungen aufs iPhone: jeden Tag zur gewählten Uhrzeit, aber nur wenn etwas abläuft. Ein Tipp öffnet die MHD-Liste.']],
+ ['1.35','14.12.2026',['Umzug auf den eigenen Server (Raspberry Pi): Alle Daten liegen auf dem Pi, die App läuft auf jedem Gerät mit Tailscale','Der Pi sichert jeden Tag selbst und kopiert jede Nacht alles auf die My Cloud','Updates von GitHub holt sich der Pi automatisch','Ausbuchen per Siri: „Hey Siri, Vorrat ausbuchen“, auch Bestand abfragen (Server-Update)']],
+ ['1.34','14.12.2026',['KI-Datei in fünf kleine Teile aufgeteilt, damit GitHub sie annimmt']],
+ ['1.33','14.12.2026',['KI-Freisteller: Fotos werden entlang der Umrisse ausgeschnitten, der Rahmen bleibt als Ausweichlösung','Vorschaubilder zeigen immer das ganze Produkt','Einstellung „Fotos zuschneiden“']],
+ ['1.32','13.12.2026',['Lagerort zeigt oben das Standardsortiment (mit Mindest-/Höchstbestand), darunter Artikel ohne festen Bestand']],
+ ['1.31','13.12.2026',['Suchfenster rutschen beim Tippen nach oben, damit die Tastatur die Treffer nicht verdeckt']],
+ ['1.30','13.12.2026',['Neue Packungsgrößen werden automatisch verknüpft, der Bestand zählt zusammen']],
+ ['1.29','13.12.2026',['Statistik übersichtlicher','Buchungsverlauf mit Rückgängig-Funktion']],
+ ['1.24 – 1.28','12./13.12.2026',['Andere Packungsgröße wird als eigener Artikel erkannt','Menge als Zahl plus Einheit (g, kg, ml, l, Stück)','Lagerort-Kacheln mit Symbolen und MHD-Hinweisen in Gelb und Rot','Automatischer Foto-Zuschnitt verbessert']],
+ ['1.19 – 1.23','12.12.2026',['Kategorien aus der Produktdatenbank, Statistik-Suche danach','Einzelteile, z. B. Rollen je Packung Klopapier','Gleiches MHD wird zusammengefasst','Automatischer Foto-Zuschnitt mit Rahmen zum Nachziehen']],
+ ['1.10 – 1.18','12.12.2026',['Buchungsprotokoll und Statistik','Suche und Anleitung','Scanner mit Taschenlampe und Umschalter Ein-/Ausbuchen, Live-Kamera','Einkaufswagen unten in der Leiste','Artikel verknüpfen, Mindest-/Höchstbestand auch in kg und l','Warnungen bei fehlendem MHD oder Bestand','Nach unten ziehen zum Neuladen']],
+ ['1.0 – 1.9','12.12.2026',['Erste Version: Lagerorte, grünes Plus zum Einbuchen, rotes Minus zum Ausbuchen','Artikelseite mit Foto, Preis-Historie und MHD je Einkauf','Einkaufsliste nach Läden mit Warenkorb und Einlagern','Barcode-Scanner mit Produktdaten aus Open Food Facts','MHD-Übersicht, Einstellungen, Dunkelmodus, Sicherung']]
+];
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -608,6 +624,7 @@ function vHelp(){
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
  ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Mit dem Filterfeld grenzt du die Auswertung ein: Tippe zum Beispiel „Nudeln“ und wähle „Alle mit „Nudeln“ anzeigen“ oder einen einzelnen Artikel aus der Vorschlagsliste. Das ✕ hebt den Filter wieder auf. Ausgewertet werden alle Buchungen ab Version 1.16.</p><p>Oben rechts öffnet <b>Buchungsverlauf</b> alle Buchungen, nach Tagen sortiert. Tippst du eine an, kannst du sie <b>rückgängig machen</b>: Bestand und Statistik werden zurückgesetzt. Oder du markierst sie <b>als Korrektur</b>: Der Bestand bleibt, die Buchung zählt aber nicht mehr in der Statistik. Das ist praktisch, wenn du eine Fehlbuchung schon von Hand ausgeglichen hast.</p>`)}
  ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Mitteilungen</b> (nur auf dem Pi): Einmal einschalten, dann meldet sich Vorrat jeden Tag zur gewählten Uhrzeit, wenn ein MHD bald abläuft oder abgelaufen ist. Das geht nur, wenn Vorrat über das Symbol auf dem Home-Bildschirm geöffnet ist.</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
+ ${sec('Versionshistorie',VERSIONS.map(v=>`<p style="margin:.7rem 0 .2rem"><b>V${v[0]}</b> <span class="muted">· ${v[1]}</span></p><ul style="margin-top:.2rem">${v[2].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`).join('')+'<p class="muted">Die Versionen bis 1.28 sind zusammengefasst, weil sie an zwei Abenden in schneller Folge entstanden sind.</p>')}
  <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
  </main>`;
 }
