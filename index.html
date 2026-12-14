@@ -224,9 +224,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.37';
+const APP_VERSION='1.38';
 /* Versionshistorie: neue Versionen oben ergänzen */
 const VERSIONS=[
+ ['1.38','14.12.2026',['Neuen Lagerort oder Laden direkt beim Anlegen eines Artikels hinzufügen']],
  ['1.37','14.12.2026',['Versionshistorie in der Anleitung']],
  ['1.36','14.12.2026',['MHD-Mitteilungen aufs iPhone: jeden Tag zur gewählten Uhrzeit, aber nur wenn etwas abläuft. Ein Tipp öffnet die MHD-Liste.']],
  ['1.35','14.12.2026',['Umzug auf den eigenen Server (Raspberry Pi): Alle Daten liegen auf dem Pi, die App läuft auf jedem Gerät mit Tailscale','Der Pi sichert jeden Tag selbst und kopiert jede Nacht alles auf die My Cloud','Updates von GitHub holt sich der Pi automatisch','Ausbuchen per Siri: „Hey Siri, Vorrat ausbuchen“, auch Bestand abfragen (Server-Update)']],
@@ -430,13 +431,34 @@ const M_UNITS=[['g','g'],['kg','kg'],['ml','ml'],['l','l'],['Stück','Stück']];
 function splitM(m){const r=String(m||'').trim().match(/^(\d+(?:[.,]\d+)?)\s*(g|gr|kg|ml|l|ltr|liter|stück|stk|st)\.?$/i);if(!r)return null;const u=r[2].toLowerCase();
  const map={g:'g',gr:'g',kg:'kg',ml:'ml',l:'l',ltr:'l',liter:'l','stück':'Stück',stk:'Stück',st:'Stück'};return{v:r[1].replace('.',','),u:map[u]};}
 function prepMenge(d){if(d.mval!==undefined)return;const p=splitM(d.menge);if(p){d.mval=p.v;d.munit=p.u;d.mlegacy=false;}else{d.mval='';d.munit='g';d.mlegacy=!!String(d.menge||'').trim();}}
+/* Neuen Lagerort / Laden direkt anlegen (oder vorhandenen gleichen Namens nehmen) */
+function addPlace(kind,name){
+ const arr=kind==='loc'?S.locations:S.stores;name=(name||'').trim();if(!name)return null;
+ const ex=arr.find(x=>x.name.toLowerCase()===name.toLowerCase());if(ex)return ex.id;
+ const o=kind==='loc'?{id:uid(),name,icon:guessIcon(name)}:{id:uid(),name};arr.push(o);persist();return o.id;
+}
+function askPlace(kind,done){
+ const what=kind==='loc'?'Lagerort':'Laden';
+ const sh=openSheet(`<h2>Neuer ${what}</h2><label class="f"><span>Name</span><input id="npName" placeholder="${kind==='loc'?'z. B. Keller':'z. B. Famila'}" autocomplete="off"></label>
+ <div class="hint" style="margin:-.2rem .3rem .6rem">Die Reihenfolge kannst du später in den Einstellungen ändern.</div>
+ <div class="btnrow"><button class="btn" id="npNo">Abbrechen</button><button class="btn green" id="npOk">Anlegen</button></div>`);
+ const inp=sh.querySelector('#npName');setTimeout(()=>inp.focus(),50);
+ const ok=()=>{const id=addPlace(kind,inp.value);if(!id){inp.focus();return;}closeSheet();showToast(`${what} „${inp.value.trim()}“ angelegt`);done(id);};
+ sh.querySelector('#npOk').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok();}});
+ sh.querySelector('#npNo').onclick=()=>{closeSheet();done(null);};
+}
+document.addEventListener('change',e=>{
+ const f=e.target.dataset&&e.target.dataset.f;if((f!=='locationId'&&f!=='storeId')||e.target.value!=='__new')return;
+ const v=cur();if(v.v!=='form')return;const prev=v.d[f]||'';readForm(v);v.d[f]=prev;e.target.value=prev;
+ askPlace(f==='locationId'?'loc':'store',id=>{if(id)v.d[f]=id;render();});
+});
 function readForm(v){document.querySelectorAll('#app [data-f]').forEach(el=>{v.d[el.dataset.f]=el.value;});
  const d=v.d;if(d.mval!==undefined){const val=String(d.mval||'').trim().replace('.',',');if(val)d.menge=val+' '+(d.munit||'g');else if(!d.mlegacy)d.menge='';}}
 function vForm(v){
  const d=v.d,book=v.mode!=='edit',it=d.itemId?item(d.itemId):null,lp=it&&lastPrice(it);
  const title=v.mode==='edit'?'Artikel bearbeiten':v.mode==='stow'?'Einlagern':'Einbuchen';
- const locSel=`<select data-f="locationId">${d.locationId?'':'<option value="" selected>– bitte wählen –</option>'}${S.locations.map(l=>`<option value="${l.id}"${l.id===d.locationId?' selected':''}>${esc(l.name)}</option>`).join('')}</select>`;
- const storeSel=`<select data-f="storeId"><option value="">– kein Laden –</option>${S.stores.map(s=>`<option value="${s.id}"${s.id===d.storeId?' selected':''}>${esc(s.name)}</option>`).join('')}</select>`;
+ const locSel=`<select data-f="locationId">${d.locationId?'':'<option value="" selected>– bitte wählen –</option>'}${S.locations.map(l=>`<option value="${l.id}"${l.id===d.locationId?' selected':''}>${esc(l.name)}</option>`).join('')}<option value="__new">+ Neuer Lagerort …</option></select>`;
+ const storeSel=`<select data-f="storeId"><option value="">– kein Laden –</option>${S.stores.map(s=>`<option value="${s.id}"${s.id===d.storeId?' selected':''}>${esc(s.name)}</option>`).join('')}<option value="__new">+ Neuer Laden …</option></select>`;
  const btns=v.mode==='edit'?`<div class="btnrow"><button class="btn" data-act="cancel">Abbrechen</button><button class="btn primary" data-act="save">Speichern</button></div>`
   :v.mode==='book'?`<div class="btnrow"><button class="btn" data-act="cancel">Abbrechen</button><button class="btn green" data-act="save">Einbuchen</button></div>`
   :`<div class="btnrow"><button class="btn" data-act="skip">Überspringen</button><button class="btn green" data-act="save">Übernehmen</button></div><div class="center"><button class="link" data-act="endstow">Einlagern beenden</button></div>`;
@@ -623,7 +645,7 @@ function vHelp(){
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
  ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Mit dem Filterfeld grenzt du die Auswertung ein: Tippe zum Beispiel „Nudeln“ und wähle „Alle mit „Nudeln“ anzeigen“ oder einen einzelnen Artikel aus der Vorschlagsliste. Das ✕ hebt den Filter wieder auf. Ausgewertet werden alle Buchungen ab Version 1.16.</p><p>Oben rechts öffnet <b>Buchungsverlauf</b> alle Buchungen, nach Tagen sortiert. Tippst du eine an, kannst du sie <b>rückgängig machen</b>: Bestand und Statistik werden zurückgesetzt. Oder du markierst sie <b>als Korrektur</b>: Der Bestand bleibt, die Buchung zählt aber nicht mehr in der Statistik. Das ist praktisch, wenn du eine Fehlbuchung schon von Hand ausgeglichen hast.</p>`)}
- ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Mitteilungen</b> (nur auf dem Pi): Einmal einschalten, dann meldet sich Vorrat jeden Tag zur gewählten Uhrzeit, wenn ein MHD bald abläuft oder abgelaufen ist. Das geht nur, wenn Vorrat über das Symbol auf dem Home-Bildschirm geöffnet ist.</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
+ ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Neue Lagerorte und Läden kannst du auch direkt beim Anlegen eines Artikels hinzufügen, über „+ Neu“ in der Auswahl. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Mitteilungen</b> (nur auf dem Pi): Einmal einschalten, dann meldet sich Vorrat jeden Tag zur gewählten Uhrzeit, wenn ein MHD bald abläuft oder abgelaufen ist. Das geht nur, wenn Vorrat über das Symbol auf dem Home-Bildschirm geöffnet ist.</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
  ${sec('Versionshistorie',VERSIONS.map(v=>`<p style="margin:.7rem 0 .2rem"><b>V${v[0]}</b> <span class="muted">· ${v[1]}</span></p><ul style="margin-top:.2rem">${v[2].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`).join('')+'<p class="muted">Die Versionen bis 1.28 sind zusammengefasst, weil sie an zwei Abenden in schneller Folge entstanden sind.</p>')}
  <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
  </main>`;
@@ -737,8 +759,8 @@ function openAddSheet(mode,ctx,ean){
  <div class="f"><span class="lbl">Was?</span><div class="inrow"><input id="pName" placeholder="z. B. Mais" autocomplete="off"><button class="scanbtn" id="pScan" aria-label="Barcode fotografieren">${ICON.cam}</button></div><div class="hint" id="pNote"></div></div>
  <div id="pSug" class="list" style="display:none"></div>
  <label class="f"><span>${list?'Wie viele kaufen?':'Anzahl'}</span>${stepper('pq',1,1)}</label>
- ${ctx.locationId?'':`<div class="f" id="pLocWrap"><span class="lbl">${list?'Wo wird es später gelagert?':'In welchen Lagerort?'}</span><div class="chips" id="pLocs">${S.locations.map(l=>`<button class="chip" data-l="${l.id}">${esc(l.name)}</button>`).join('')}</div></div>`}
- ${list&&S.stores.length?`<div class="f"><span class="lbl">Wo kaufen? (optional)</span><div class="chips" id="pStores">${S.stores.map(x=>`<button class="chip" data-s="${x.id}">${esc(x.name)}</button>`).join('')}</div></div>`:''}
+ ${ctx.locationId?'':`<div class="f" id="pLocWrap"><span class="lbl">${list?'Wo wird es später gelagert?':'In welchen Lagerort?'}</span><div class="chips" id="pLocs">${S.locations.map(l=>`<button class="chip" data-l="${l.id}">${esc(l.name)}</button>`).join('')}<button class="chip" data-new="loc">+ Neu</button></div></div>`}
+ ${list?`<div class="f"><span class="lbl">Wo kaufen? (optional)</span><div class="chips" id="pStores">${S.stores.map(x=>`<button class="chip" data-s="${x.id}">${esc(x.name)}</button>`).join('')}<button class="chip" data-new="store">+ Neu</button></div></div>`:''}
  <div class="btnrow"><button class="btn" id="pCancel">Abbrechen</button><button class="btn green" id="pGo">${list?'Hinzufügen':'Weiter'}</button></div>`);
  const nm=sh.querySelector('#pName'),sug=sh.querySelector('#pSug'),noteEl=sh.querySelector('#pNote'),locWrap=sh.querySelector('#pLocWrap');
  const note=t=>{noteEl.textContent=t;};
@@ -761,8 +783,20 @@ function openAddSheet(mode,ctx,ean){
  if(!ean)setTimeout(()=>nm.focus(),60);
  nm.addEventListener('input',()=>{unpick();const q=nm.value.trim().toLowerCase();showSug(q?S.items.filter(i=>(list||scope(i))&&i.name.toLowerCase().includes(q)).sort(byName).slice(0,6):[]);});
  sug.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)pick(item(b.dataset.id));});
- sh.querySelectorAll('#pLocs .chip').forEach(c=>c.onclick=()=>{setLoc(c.dataset.l);if(!list&&sel&&sel.locationId!==c.dataset.l)sel=null;});
- sh.querySelectorAll('#pStores .chip').forEach(c=>c.onclick=()=>setStore(store===c.dataset.s?null:c.dataset.s));
+ const bindChips=()=>{
+  sh.querySelectorAll('#pLocs .chip[data-l]').forEach(c=>c.onclick=()=>{setLoc(c.dataset.l);if(!list&&sel&&sel.locationId!==c.dataset.l)sel=null;});
+  sh.querySelectorAll('#pStores .chip[data-s]').forEach(c=>c.onclick=()=>setStore(store===c.dataset.s?null:c.dataset.s));
+ };bindChips();
+ // „+ Neu“: Eingabefeld direkt im Fenster, ohne es zu verlassen
+ sh.querySelectorAll('.chip[data-new]').forEach(nb=>nb.onclick=()=>{
+  const kind=nb.dataset.new,box=nb.parentNode;if(box.querySelector('.newin'))return;
+  nb.insertAdjacentHTML('beforebegin',`<span class="newin inrow" style="flex-basis:100%;gap:.4rem"><input placeholder="${kind==='loc'?'Neuer Lagerort':'Neuer Laden'}" autocomplete="off"><button class="chip" type="button" style="background:var(--green);color:#fff">Anlegen</button></span>`);
+  const wrap=box.querySelector('.newin'),inp=wrap.querySelector('input');inp.focus();
+  const ok=()=>{const id=addPlace(kind,inp.value);if(!id){inp.focus();return;}const o=(kind==='loc'?S.locations:S.stores).find(x=>x.id===id);wrap.remove();
+   if(!box.querySelector(`[data-${kind==='loc'?'l':'s'}="${id}"]`))nb.insertAdjacentHTML('beforebegin',`<button class="chip" data-${kind==='loc'?'l':'s'}="${id}">${esc(o.name)}</button>`);
+   bindChips();if(kind==='loc')setLoc(id);else setStore(id);};
+  wrap.querySelector('button').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok();}});
+ });
  sh.querySelector('#pScan').onclick=()=>scanBarcode(code=>{if(list){applyEan(code);return;}const q=Math.max(1,parseInt(sh.querySelector('[data-f=pq]').value,10)||1);closeSheet();handleScan(ctx,code,q);});
  sh.querySelector('#pCancel').onclick=closeSheet;
  sh.querySelector('#pGo').onclick=()=>{
