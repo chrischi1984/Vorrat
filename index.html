@@ -224,9 +224,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.38';
+const APP_VERSION='1.39';
 /* Versionshistorie: neue Versionen oben ergänzen */
 const VERSIONS=[
+ ['1.39','15.12.2026',['Angebote: Der Pi sucht täglich bei Marktguru nach Angeboten für dein Standardsortiment und die Einkaufsliste, in deinen Läden und deiner Postleitzahl. Treffer stehen auf der Einkaufsliste und der Artikelseite, neue kommen per Mitteilung.']],
  ['1.38','14.12.2026',['Neuen Lagerort oder Laden direkt beim Anlegen eines Artikels hinzufügen']],
  ['1.37','14.12.2026',['Versionshistorie in der Anleitung']],
  ['1.36','14.12.2026',['MHD-Mitteilungen aufs iPhone: jeden Tag zur gewählten Uhrzeit, aber nur wenn etwas abläuft. Ein Tipp öffnet die MHD-Liste.']],
@@ -292,7 +293,7 @@ async function srvRefresh(){
  try{const j=await (await srvOk(await fetch('api/state',{cache:'no-store'}))).json();
   if(j.rev!==srvRev&&j.state&&!srvSaving&&!srvDirty){srvRev=j.rev;S=j.state;normalize();Object.assign(photos,await srvPhotoList());render();}}catch(e){}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)srvRefresh();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){srvRefresh();if(srv)loadOffers();}});
 setInterval(()=>{if(!document.hidden)srvRefresh();},30000);
 async function photoData(id){const v=photos[id];if(!v||v.startsWith('data:'))return v;const b=await (await srvOk(await fetch(v))).blob();return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);});}
 function dbAllPhotos(){if(srv)return srvPhotoList();return new Promise((res,rej)=>{if(!idb){res({});return;}const out={};const t=idb.transaction('photos','readonly');const c=t.objectStore('photos').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue();}};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);});}
@@ -363,7 +364,7 @@ function render(){
  let v=cur();
  while(stack.length>1&&((v.v==='item'&&!item(v.id))||(v.v==='loc'&&!S.locations.find(l=>l.id===v.id)))){stack.pop();v=cur();}
  let h='';
- switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'stats':h=vStats(v);break;case 'journal':h=vJournal(v);break;case 'form':h=vForm(v);break;}
+ switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'stats':h=vStats(v);break;case 'journal':h=vJournal(v);break;case 'angebote':h=vOffers();break;case 'form':h=vForm(v);break;}
  $('#app').innerHTML=h;
 }
 function header(title,opt){opt=opt||{};return `<header class="top${opt.ver?' home':''}">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}${opt.ver?` <small class="ver">V${APP_VERSION}</small>`:''}</h1>${opt.actions||''}</header>`;}
@@ -404,6 +405,7 @@ function vItem(v){
  <div class="row"><span class="k">Preis</span><span class="v">${fmtEur(lp&&lp.p)}<br><button class="link" data-act="history">(Historie)</button></span></div>
  <div class="row"><span class="k">MHD</span><span class="v"><span class="mhd">${fmtDate(e)}</span>${nb?`<br><button class="link" data-act="batches">${nb>1?'(alle '+nb+' anzeigen)':'(Details)'}</button>`:''}</span></div>
  <div class="row"><span class="k">Kaufort</span><span class="v">${esc(st?st.name:'–')}</span></div>
+ ${offersFor(it).length?`<div class="row"><span class="k">Angebote</span><span class="v" style="text-align:right">${offersFor(it).slice(0,3).map(offerLine).join('<br>')}</span></div>`:''}
  ${pcs(it)?`<div class="row"><span class="k">Ausbuchen in</span><span class="v">Einzelteilen<br><small class="muted">${pcs(it).n} ${esc(pcs(it).label)} je Packung</small></span></div>`:""}<div class="row"><span class="k">Lagerort</span><span class="v">${esc(locName(it.locationId))}</span></div>
  ${photo}
  <div class="row"><span class="k">Mindestbestand</span><span class="v">${limTxt(it,it.min)}</span></div>
@@ -645,7 +647,7 @@ function vHelp(){
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
  ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Mit dem Filterfeld grenzt du die Auswertung ein: Tippe zum Beispiel „Nudeln“ und wähle „Alle mit „Nudeln“ anzeigen“ oder einen einzelnen Artikel aus der Vorschlagsliste. Das ✕ hebt den Filter wieder auf. Ausgewertet werden alle Buchungen ab Version 1.16.</p><p>Oben rechts öffnet <b>Buchungsverlauf</b> alle Buchungen, nach Tagen sortiert. Tippst du eine an, kannst du sie <b>rückgängig machen</b>: Bestand und Statistik werden zurückgesetzt. Oder du markierst sie <b>als Korrektur</b>: Der Bestand bleibt, die Buchung zählt aber nicht mehr in der Statistik. Das ist praktisch, wenn du eine Fehlbuchung schon von Hand ausgeglichen hast.</p>`)}
- ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Neue Lagerorte und Läden kannst du auch direkt beim Anlegen eines Artikels hinzufügen, über „+ Neu“ in der Auswahl. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Mitteilungen</b> (nur auf dem Pi): Einmal einschalten, dann meldet sich Vorrat jeden Tag zur gewählten Uhrzeit, wenn ein MHD bald abläuft oder abgelaufen ist. Das geht nur, wenn Vorrat über das Symbol auf dem Home-Bildschirm geöffnet ist.</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
+ ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Neue Lagerorte und Läden kannst du auch direkt beim Anlegen eines Artikels hinzufügen, über „+ Neu“ in der Auswahl. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Angebote</b> (nur auf dem Pi): Trag deine Postleitzahl ein. Der Pi sucht dann jeden Tag bei Marktguru nach Angeboten für Artikel mit Mindest- oder Höchstbestand und alles auf der Einkaufsliste, nur in deinen Läden. Treffer stehen grün auf der Einkaufsliste und auf der Artikelseite. Alle Angebote siehst du über das Etikett-Symbol oben in der Einkaufsliste.</li><li><b>Mitteilungen</b> (nur auf dem Pi): Einmal einschalten, dann meldet sich Vorrat jeden Tag zur gewählten Uhrzeit, wenn ein MHD bald abläuft oder abgelaufen ist. Das geht nur, wenn Vorrat über das Symbol auf dem Home-Bildschirm geöffnet ist.</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
  ${sec('Versionshistorie',VERSIONS.map(v=>`<p style="margin:.7rem 0 .2rem"><b>V${v[0]}</b> <span class="muted">· ${v[1]}</span></p><ul style="margin-top:.2rem">${v[2].map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`).join('')+'<p class="muted">Die Versionen bis 1.28 sind zusammengefasst, weil sie an zwei Abenden in schneller Folge entstanden sind.</p>')}
  <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
  </main>`;
@@ -689,9 +691,10 @@ function vCart(){
  const body=order.length?order.map(g=>{const c=collapsed.has(g.id);const its=groups[g.id].sort(byName);const done=its.filter(i=>S.cart[i.id]).length;
   return `<button class="grouph" data-act="togglegroup" data-id="${g.id}"><span>${esc(g.name)} <small>${done}/${its.length}</small></span>${c?ICON.chev:ICON.down}</button>${c?'':`<div class="list">${its.map(cartRow).join('')}</div>`}`;}).join('')
   :`<div class="empty">Die Einkaufsliste ist leer.<br>Artikel landen hier automatisch, wenn ihr Mindestbestand erreicht ist.<br>Über den Button oben rechts setzt du etwas direkt auf die Liste.</div>`;
- return header('Einkaufsliste',{back:true,actions:`<button class="iconbtn" data-act="listadd" aria-label="Artikel auf die Einkaufsliste setzen">${ICON.listadd}</button>`})+`<main>${body}</main>`+(inCart?`<div class="bottombar"><button class="btn green" data-act="stow">Einkauf einlagern (${inCart})</button></div>`:'');
+ const nOff=OFF&&OFF.items?Object.keys(OFF.items).filter(id=>item(id)).length:0;
+ return header('Einkaufsliste',{back:true,actions:`${srv?`<button class="iconbtn" data-act="openoffers" aria-label="Angebote" style="position:relative"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>${nOff?`<span class="badge" style="background:var(--green)">${nOff}</span>`:''}</button>`:''}<button class="iconbtn" data-act="listadd" aria-label="Artikel auf die Einkaufsliste setzen">${ICON.listadd}</button>`})+`<main>${body}</main>`+(inCart?`<div class="bottombar"><button class="btn green" data-act="stow">Einkauf einlagern (${inCart})</button></div>`:'');
 }
-function cartRow(it){const on=!!S.cart[it.id];return `<div class="li${on?' incart':''}"><button class="libtn" data-act="togglecart" data-id="${it.id}"><span class="check">✓</span>${thumbHTML(it,'thumb sm')}<span class="t"><b>${esc(it.name)}</b><small>${esc([it.menge,locName(it.locationId)+': '+count(it)+'× da'+(linkedItems(it).length?' (+'+(totalCount(it)-count(it))+'× verknüpft)':'')].filter(Boolean).join(' · '))}</small></span><span class="q">${need(it)}×</span></button>${S.extra[it.id]?`<button class="mini" data-act="rmextra" data-id="${it.id}" aria-label="Von der Liste nehmen">✕</button>`:''}</div>`;}
+function cartRow(it){const on=!!S.cart[it.id];const of=offersFor(it)[0];return `<div class="li${on?' incart':''}"><button class="libtn" data-act="togglecart" data-id="${it.id}"><span class="check">✓</span>${thumbHTML(it,'thumb sm')}<span class="t"><b>${esc(it.name)}</b><small>${esc([it.menge,locName(it.locationId)+': '+count(it)+'× da'+(linkedItems(it).length?' (+'+(totalCount(it)-count(it))+'× verknüpft)':'')].filter(Boolean).join(' · '))}</small>${of?`<small style="display:block;color:var(--green);font-weight:600">Angebot: ${esc(of.store)} ${eur(of.price)}${of.to?' bis '+dShort(of.to):''}</small>`:''}</span><span class="q">${need(it)}×</span></button>${S.extra[it.id]?`<button class="mini" data-act="rmextra" data-id="${it.id}" aria-label="Von der Liste nehmen">✕</button>`:''}</div>`;}
 let stowSnap=null,stowDone=0;
 const stowView=(q,i)=>{const it=item(q[i]);return{v:'form',mode:'stow',queue:q,qi:i,d:draftFrom(it,{qty:Math.max(1,need(it))})};};
 function startStow(){const q=shopping().filter(i=>S.cart[i.id]).sort(byName).map(i=>i.id);if(!q.length)return;stowSnap=snap();stowDone=0;go(stowView(q,0));}
@@ -710,6 +713,9 @@ function vSettings(){
  <div class="sec">Schriftgröße</div>${seg('font',S.settings.font,[['s','Klein'],['m','Mittel'],['l','Groß']])}
  <div class="sec">Darstellung</div>${seg('theme',S.settings.theme,[['light','Hell'],['dark','Dunkel'],['auto','Automatisch']])}
  <div class="sec">Fotos zuschneiden</div>${seg('cut',S.settings.cut==='frame'?'frame':'ai',[['ai','KI-Freisteller'],['frame','Nur Rahmen']])}
+ ${srv?`<div class="sec">Angebote</div><div class="hint" style="margin:0 .3rem .5rem">Der Pi sucht jeden Tag bei Marktguru nach Angeboten für dein Standardsortiment und die Einkaufsliste, nur in deinen Läden. Neue Treffer kommen per Mitteilung.</div>
+ <label class="f"><span>Postleitzahl</span><input id="offPlz" inputmode="numeric" maxlength="5" placeholder="z. B. 21423" value="${esc((OFF&&OFF.plz)||'')}"></label>
+ <div class="btnrow"><button class="btn" data-act="openoffers">Angebote ansehen</button></div>`:''}
  ${srv?'<div class="sec">Mitteilungen</div><div id="pushBox"><div class="hint" style="margin:0 .3rem">Wird geladen …</div></div>':''}
  <div class="sec">Daten</div>
  <button class="btn" data-act="export">Sicherung exportieren</button>
@@ -1222,6 +1228,8 @@ $('#app').addEventListener('click',e=>{
   case 'settings':go({v:'settings'});break;
   case 'openloc':go({v:'loc',id});break;
   case 'openitem':go({v:'item',id});break;
+  case 'offersrun':offersRun();break;
+  case 'openoffers':go({v:'angebote'});loadOffers().then(render);break;
   case 'plus':openAddSheet('book',ctxOf(v));break;
   case 'scan':{const c=ctxOf(v);scanBarcode(code=>S.settings.scanMode==='out'?handleScanOut(c,code):handleScan(c,code),{mode:true});break;}
   case 'listadd':openAddSheet('list',{});break;
@@ -1311,7 +1319,28 @@ async function pushUI(){
  const bOff=box.querySelector('#pushOff');
  if(bOff)bOff.onclick=async()=>{try{await postJ('api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe();showToast('Mitteilungen sind ausgeschaltet');}catch(e){showToast('Ausschalten hat nicht geklappt');}pushUI();};
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open==='mhd')go({v:'mhd'});});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(!e.data)return;if(e.data.open==='mhd')go({v:'mhd'});else if(e.data.open==='angebote'){go({v:'angebote'});loadOffers().then(render);}});
+/* ---------- Angebote (vom Pi, Quelle Marktguru) ---------- */
+document.addEventListener('change',async e=>{if(e.target.id!=='offPlz')return;const v=e.target.value.replace(/\D/g,'');if(v&&v.length!==5){showToast('Bitte eine fünfstellige Postleitzahl eingeben');return;}
+ try{await postJ('api/angebote/settings',{plz:v});if(OFF)OFF.plz=v;showToast(v?'Postleitzahl gespeichert. Tipp auf „Angebote ansehen → Jetzt suchen“ für einen ersten Test.':'Postleitzahl gelöscht',null,6000);}catch(x){showToast('Konnte die Postleitzahl nicht speichern');}});
+let OFF=null;
+async function loadOffers(){if(!srv)return;try{OFF=await (await srvOk(await fetch('api/angebote',{cache:'no-store'}))).json();}catch(e){}}
+const offersFor=it=>{if(!OFF||!OFF.items)return[];const ids=[it.id,...linkedItems(it).map(x=>x.id),...linkedBy(it).map(x=>x.id)];const seen=new Set(),out=[];for(const id of ids)for(const o of OFF.items[id]||[]){if(!seen.has(o.id)){seen.add(o.id);out.push(o);}}return out.sort((a,b)=>(a.price??1e9)-(b.price??1e9));};
+const eur=n=>n==null?'':n.toFixed(2).replace('.',',')+' €';
+const dShort=d=>{if(!d)return'';const [y,m,dd]=d.split('-');return `${+dd}.${+m}.`;};
+const offerLine=o=>`<b>${esc(o.store||'?')}</b> ${eur(o.price)}${o.old&&o.old>o.price?` <s class="muted">${eur(o.old)}</s>`:''}${o.to?` <span class="muted">bis ${dShort(o.to)}</span>`:''}<br><small class="muted">${esc(o.title||o.desc||'')}</small>`;
+function vOffers(){
+ const rows=[];if(OFF&&OFF.items)for(const [id,l] of Object.entries(OFF.items)){const it=item(id);if(it&&l.length)rows.push([it,l]);}
+ rows.sort((a,b)=>a[0].name.localeCompare(b[0].name,'de'));
+ const st=!OFF?'Angebote werden geladen …':OFF.error?'⚠️ '+esc(OFF.error):OFF.updated?`Zuletzt gesucht: ${new Date(OFF.updated*1000).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})} · ${OFF.searched} Artikel geprüft`:'Noch nicht gesucht.';
+ return header('Angebote',{back:true})+`<main><div class="hint" style="margin:0 .3rem .8rem">${st}${OFF&&OFF.running?' · <b>Suche läuft …</b>':''}</div>
+ ${rows.length?`<div class="list">${rows.map(([it,l])=>`<button class="li" data-act="openitem" data-id="${it.id}">${thumbHTML(it,'thumb sm')}<span class="t"><b>${esc(it.name)}</b><small>${l.slice(0,2).map(offerLine).join('<br>')}</small></span></button>`).join('')}</div>`:`<div class="empty">Gerade keine passenden Angebote.<br>Gesucht wird für Artikel mit Mindest- oder Höchstbestand und alles auf der Einkaufsliste.</div>`}
+ <div class="btnrow" style="margin-top:1rem"><button class="btn" data-act="offersrun">Jetzt suchen</button></div>
+ <div class="hint" style="margin:.6rem .3rem">Quelle: Marktguru. Es zählen nur deine Läden aus den Einstellungen. Nicht jedes Angebot wird gefunden, und manchmal passt ein Treffer nicht genau.</div></main>`;
+}
+async function offersRun(){try{await postJ('api/angebote/run');showToast('Suche läuft, das dauert ein bis zwei Minuten');if(OFF)OFF.running=true;render();
+ for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,5000));await loadOffers();if(OFF&&!OFF.running)break;}render();
+ showToast(OFF&&OFF.error?'Suche mit Problem: '+OFF.error:'Angebote aktualisiert',null,6000);}catch(e){showToast('Der Server antwortet gerade nicht');}}
 /* ---------- Start ---------- */
 (async function init(){
  let fresh=false;
@@ -1326,6 +1355,8 @@ if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('messag
  if(!S)S=defaults();
  normalize();if(!memMode)gcPhotos();persist();
  if(srv&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+ if(srv)loadOffers().then(()=>{const v=cur();if(v&&['cart','item','angebote','settings'].includes(v.v))render();});
+ if(location.hash==='#angebote'){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}stack=[{v:'home'},{v:'cart'},{v:'angebote'}];}
  if(location.hash==='#mhd'){try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}stack=[{v:'home'},{v:'mhd'}];}
  if(fresh){render();showToast('Willkommen auf dem Pi! Spiel jetzt deine Sicherung vom iPhone ein.',()=>importInput.click(),20000,'Einspielen');return;}
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}

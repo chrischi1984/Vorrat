@@ -478,6 +478,274 @@ def push_loop():
         time.sleep(60)
 
 
+# ---------------------------------------------------------------------------
+# Angebote: taeglich bei Marktguru nach Angeboten fuer das eigene Sortiment suchen
+# (inoffizielle Schnittstelle der Marktguru-Webseite, kostenlos, ohne KI)
+# ---------------------------------------------------------------------------
+import urllib.request, urllib.parse, urllib.error
+OFF_DIR = os.path.join(DATA_DIR, 'angebote')
+os.makedirs(OFF_DIR, exist_ok=True)
+OFF_CFG = os.path.join(OFF_DIR, 'einstellungen.json')
+OFF_RES = os.path.join(OFF_DIR, 'treffer.json')
+MG_WEB = os.environ.get('MG_WEB', 'https://www.marktguru.de')
+MG_API = os.environ.get('MG_API', 'https://api.marktguru.de/api/v1')
+UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 '
+      '(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+off_lock = threading.Lock()
+off_state = {'running': False}
+STOP = set('und mit der die das den dem für fuer von vom aus ohne oder in im zum zur je ca'.split())
+
+
+def off_cfg():
+    try:
+        with open(OFF_CFG, 'rb') as f:
+            c = json.loads(f.read())
+    except FileNotFoundError:
+        c = {}
+    c.setdefault('enabled', True)
+    c.setdefault('plz', '')
+    c.setdefault('apikey', None)
+    c.setdefault('last', None)
+    c.setdefault('notified', [])
+    return c
+
+
+def off_save(c):
+    write_atomic(OFF_CFG, json.dumps(c, ensure_ascii=False, indent=1).encode())
+
+
+def off_results():
+    try:
+        with open(OFF_RES, 'rb') as f:
+            return json.loads(f.read())
+    except FileNotFoundError:
+        return {'updated': None, 'items': {}, 'error': None, 'searched': 0}
+
+
+def http_get(url, headers=None, timeout=20):
+    req = urllib.request.Request(url, headers=dict({'User-Agent': UA}, **(headers or {})))
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.status, r.read().decode('utf-8', 'replace')
+
+
+def mg_search(key, q, plz, limit=30):
+    qs = urllib.parse.urlencode({'as': 'web', 'q': q, 'limit': limit, 'offset': 0, 'zipCode': plz})
+    st, body = http_get('%s/offers/search?%s' % (MG_API, qs), {'x-apikey': key, 'accept': 'application/json'})
+    return json.loads(body)
+
+
+def mg_key_candidates(text):
+    out = []
+    for rx in (r'x-apikey\s*[\'"]?\s*[:=]\s*[\'"]([^\'"]{10,})[\'"]', r'apiKey\s*[:=]\s*[\'"]([^\'"]{10,})[\'"]'):
+        out += re.findall(rx, text, re.I)
+    out += [m for m in re.findall(r'[A-Za-z0-9+/]{40,80}={0,2}', text) if 40 <= len(m) <= 60 and '=' in m]
+    seen, res = set(), []
+    for x in out:
+        if x not in seen:
+            seen.add(x)
+            res.append(x)
+    return res
+
+
+def mg_new_key(plz):
+    """Den Schluessel holen, den auch die Marktguru-Webseite benutzt."""
+    html = None
+    for u in (MG_WEB + '/', MG_WEB + '/search?q=milch', MG_WEB + '/suche?q=milch'):
+        try:
+            html = http_get(u, {'accept': 'text/html'})[1]
+            break
+        except Exception:
+            continue
+    if not html:
+        raise RuntimeError('Marktguru-Webseite nicht erreichbar')
+    cands = mg_key_candidates(html)
+    for src in re.findall(r'<script[^>]+src=["\']([^"\']+)["\']', html, re.I)[:20]:
+        if src.startswith('//'):
+            src = 'https:' + src
+        elif src.startswith('/'):
+            src = MG_WEB + src
+        if not src.startswith('http'):
+            continue
+        try:
+            cands += mg_key_candidates(http_get(src)[1])
+        except Exception:
+            pass
+    for k in dict.fromkeys(cands):
+        try:
+            mg_search(k, 'milch', plz or '10115', 1)
+            return k
+        except Exception:
+            continue
+    raise RuntimeError('Kein gültiger Marktguru-Schlüssel gefunden (Webseite geändert?)')
+
+
+def search_terms(name):
+    """Aus „Fusilli Barilla 500 g“ wird „fusilli barilla“ (Mengen und Zahlen raus)."""
+    t = norm(name)
+    af = bool(re.search(r'\b0[ ,.]?0\b|\b00\b|alkoholfrei', (name or '').lower().replace(',', ' ')) or 'alkoholfrei' in t)
+    words = [w for w in t.split() if not re.search(r'\d', w) and w not in EINHEIT and w not in PACKUNG
+             and w not in ('g', 'kg', 'ml', 'l', 'stk', 'x', 'st', 'alkoholfrei') and w not in STOP and len(w) >= 2]
+    return words + (['__af'] if af and words else [])
+
+
+def offer_text(o):
+    parts = [(o.get('product') or {}).get('name'), (o.get('brand') or {}).get('name'), o.get('description')]
+    return norm(' '.join(p for p in parts if p))
+
+
+AF_RX = re.compile(r'(\b0[ ,.]?0\b|\b00\b|alkoholfrei|alkfrei|null komma null)')
+
+
+def offer_matches(words, text):
+    compact = text.replace(' ', '')
+    if '__af' in words:  # alkoholfreier Artikel: Angebot muss auch alkoholfrei sein
+        if not AF_RX.search(text):
+            return False
+        words = [w for w in words if w != '__af']
+    for w in words:
+        alts = [w] + [x.replace(' ', '') for x in SYNONYME.get(w, [])]
+        if not any(a in compact for a in alts if len(a) >= 3) and w not in text.split():
+            return False
+    return True
+
+
+def store_ok(advertisers, stores):
+    if not stores:
+        return True
+    names = [norm(a.get('name')).replace(' ', '') for a in advertisers or []]
+    for st in stores:
+        s_ = norm(st).replace(' ', '')
+        if s_ and any(s_ in n or n in s_ for n in names if n):
+            return True
+    return False
+
+
+def offers_run(force=False):
+    """Eine Suche fuer alle Artikel des Standardsortiments und der Einkaufsliste."""
+    if off_state['running']:
+        return False
+    off_state['running'] = True
+    try:
+        c = off_cfg()
+        plz = re.sub(r'\D', '', c.get('plz') or '')
+        res = {'updated': int(time.time()), 'items': {}, 'error': None, 'searched': 0}
+        if len(plz) != 5:
+            res['error'] = 'Bitte in den Einstellungen deine Postleitzahl eintragen.'
+            write_atomic(OFF_RES, json.dumps(res, ensure_ascii=False).encode())
+            return True
+        with lock:
+            S = (load_state() or {}).get('state') or {}
+        stores = [x.get('name') for x in S.get('stores') or [] if x.get('name')]
+        extra = S.get('extra') or {}
+        items = [it for it in S.get('items') or []
+                 if it.get('min') is not None or it.get('max') is not None or extra.get(it['id'])]
+        # gleiche Suchbegriffe nur einmal abfragen (z. B. verknuepfte Packungsgroessen)
+        by_q = {}
+        for it in items[:80]:
+            w = search_terms(it.get('name'))
+            if not w or len(' '.join(x for x in w if x != '__af')) < 3:
+                continue
+            q = ' '.join(x for x in w if x != '__af')
+            by_q.setdefault(q, []).append((it, w))
+        key = c.get('apikey')
+        today = now_local().date().isoformat()
+        for q, lst in by_q.items():
+            data = None
+            for attempt in (1, 2):
+                try:
+                    if not key:
+                        key = mg_new_key(plz)
+                        c['apikey'] = key
+                    data = mg_search(key, q, plz)
+                    break
+                except urllib.error.HTTPError as e:
+                    if e.code in (401, 403) and attempt == 1:
+                        key = None
+                        continue
+                    res['error'] = 'Marktguru antwortet mit Fehler %s' % e.code
+                    break
+                except Exception as e:
+                    res['error'] = str(e)[:200]
+                    break
+            if res['error'] and data is None and res['searched'] == 0:
+                break
+            if data is None:
+                continue
+            res['searched'] += 1
+            hits = []
+            for o in data.get('results') or []:
+                dates = o.get('validityDates') or []
+                to = (dates[0].get('to') or '')[:10] if dates else ''
+                fr = (dates[0].get('from') or '')[:10] if dates else ''
+                if to and to < today:
+                    continue
+                if not store_ok(o.get('advertisers'), stores):
+                    continue
+                txt = offer_text(o)
+                hits.append((o, txt, fr, to))
+            for it, w in lst:
+                mine = []
+                for o, txt, fr, to in hits:
+                    if not offer_matches(w, txt):
+                        continue
+                    adv = ', '.join(a.get('name') for a in o.get('advertisers') or [] if a.get('name'))
+                    title = ' '.join(x for x in [(o.get('brand') or {}).get('name'), (o.get('product') or {}).get('name')] if x)
+                    mine.append({'id': o.get('id'), 'store': adv, 'price': o.get('price'), 'old': o.get('oldPrice'),
+                                 'title': title or o.get('description') or '', 'desc': (o.get('description') or '')[:140],
+                                 'from': fr, 'to': to})
+                mine.sort(key=lambda x: (x['price'] is None, x['price'] or 0))
+                if mine:
+                    res['items'][it['id']] = mine[:5]
+            time.sleep(1.0)  # hoeflich bleiben
+        with off_lock:
+            c2 = off_cfg()
+            c2['apikey'] = key
+            c2['last'] = today
+            notified = set(c2.get('notified') or [])
+            new = []
+            for iid, lst in res['items'].items():
+                for h in lst:
+                    if h['id'] is not None and h['id'] not in notified:
+                        new.append((iid, h))
+                        notified.add(h['id'])
+            c2['notified'] = list(notified)[-2000:]
+            off_save(c2)
+        write_atomic(OFF_RES, json.dumps(res, ensure_ascii=False).encode())
+        if new and not force:
+            names = {it['id']: it['name'] for it in S.get('items') or []}
+            seen, lines = set(), []
+            for iid, h in new:
+                if iid in seen:
+                    continue
+                seen.add(iid)
+                p = ('%.2f €' % h['price']).replace('.', ',') if h['price'] is not None else ''
+                lines.append('%s: %s %s' % (names.get(iid, '?'), h['store'], p))
+            body = '\n'.join(lines[:4]) + ('\nund %d weitere' % (len(lines) - 4) if len(lines) > 4 else '')
+            try:
+                push_send({'title': 'Vorrat: %d Angebot%s für dich' % (len(lines), '' if len(lines) == 1 else 'e'),
+                           'body': body, 'url': './#angebote'})
+            except Exception as e:
+                print('Angebots-Mitteilung:', repr(e), flush=True)
+        return True
+    finally:
+        off_state['running'] = False
+
+
+def offers_loop():
+    """Einmal am Tag, eine Stunde vor der MHD-Mitteilung (frühestens 5 Uhr)."""
+    time.sleep(30)
+    while True:
+        try:
+            c = off_cfg()
+            n = now_local()
+            hour = max(5, int(push_cfg().get('hour', 8)) - 1)
+            if c.get('enabled') and c.get('plz') and n.hour >= hour and c.get('last') != n.date().isoformat():
+                offers_run()
+        except Exception as e:
+            print('Angebots-Schleife:', repr(e), flush=True)
+        time.sleep(300)
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'Vorrat'
 
@@ -607,6 +875,26 @@ class H(BaseHTTPRequestHandler):
                 from urllib.parse import parse_qs
                 text = (parse_qs(urlparse(self.path).query).get('text') or [''])[0]
             return self.send(200, siri(text), 'text/plain; charset=utf-8', {'Cache-Control': 'no-store'})
+        if p == 'angebote' and m == 'GET':
+            c = off_cfg()
+            r = off_results()
+            r.update({'plz': c['plz'], 'enabled': c['enabled'], 'running': off_state['running'], 'last': c['last']})
+            return self.send(200, r, extra={'Cache-Control': 'no-store'})
+        if p == 'angebote/settings' and m == 'POST':
+            req = json.loads(self.body() or b'{}')
+            with off_lock:
+                c = off_cfg()
+                if 'plz' in req:
+                    c['plz'] = re.sub(r'\D', '', str(req['plz']))[:5]
+                if 'enabled' in req:
+                    c['enabled'] = bool(req['enabled'])
+                off_save(c)
+            return self.send(200, {'ok': True})
+        if p == 'angebote/run' and m == 'POST':
+            if off_state['running']:
+                return self.send(200, {'ok': True, 'running': True})
+            threading.Thread(target=offers_run, kwargs={'force': True}, daemon=True).start()
+            return self.send(200, {'ok': True, 'running': True})
         if p.startswith('push/'):
             return self.push_api(p[5:], m)
         if p == 'state':
@@ -670,4 +958,5 @@ class H(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     print('Vorrat-Server laeuft auf Port %d, Daten in %s' % (PORT, DATA_DIR), flush=True)
     threading.Thread(target=push_loop, daemon=True).start()
+    threading.Thread(target=offers_loop, daemon=True).start()
     ThreadingHTTPServer(('0.0.0.0', PORT), H).serve_forever()
