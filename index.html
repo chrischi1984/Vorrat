@@ -67,7 +67,7 @@ html.fs-l .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tile{border:0;background:var(--card);color:var(--text);border-radius:.8rem;padding:.35rem;text-align:left;font:inherit;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
 .tile.zero{opacity:.5}
 .thumb{width:100%;aspect-ratio:1;border-radius:.55rem;background:var(--card2);display:grid;place-items:center;overflow:hidden;color:var(--muted)}
-.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb img{width:100%;height:100%;object-fit:contain;padding:6%;box-sizing:border-box}
 .thumb svg{width:42%;height:42%}
 .thumb.sm{width:2.7rem;height:2.7rem;flex:none}
 .tile .tn{font-size:.72rem;font-weight:600;line-height:1.2;margin-top:.3rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}
@@ -84,7 +84,7 @@ html.fs-l .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .row .v{text-align:right;font-weight:600;word-break:break-word}
 .link{background:none;border:0;color:var(--accent);font:inherit;font-size:.85rem;padding:0;text-decoration:underline;font-weight:500}
 .mhd{font-size:1.5rem;font-weight:800}
-.bigphoto{width:100%;border-radius:.8rem;display:block;margin:.4rem 0 .6rem}
+.bigphoto{width:100%;max-height:55vh;object-fit:contain;background:var(--card2);padding:4%;box-sizing:border-box;border-radius:.8rem;display:block;margin:.4rem 0 .6rem}
 .btn{display:block;width:100%;border:0;border-radius:.8rem;padding:.9rem;font:inherit;font-weight:600;background:var(--card);color:var(--text);box-shadow:var(--shadow);margin-top:.6rem;text-align:center}
 .btn.primary{background:var(--accent);color:var(--onaccent)}
 .btn.green{background:var(--green);color:#fff}
@@ -158,6 +158,10 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 #cropper .crect i.nw{left:-3px;top:-3px;border-right:0;border-bottom:0}#cropper .crect i.ne{right:-3px;top:-3px;border-left:0;border-bottom:0}
 #cropper .crect i.sw{left:-3px;bottom:-3px;border-right:0;border-top:0}#cropper .crect i.se{right:-3px;bottom:-3px;border-left:0;border-top:0}
 #cropper .cbar{display:flex;gap:.5rem;padding:.6rem 1rem calc(1rem + env(safe-area-inset-bottom))}#cropper .cbar .btn{flex:1;margin-top:0;font-size:.9rem;padding:.9rem .3rem}
+#cropper .pbox{width:min(100%,24rem);aspect-ratio:1;background:var(--card2);border-radius:1rem;display:grid;place-items:center;padding:5%;box-sizing:border-box}
+#cropper .pbox img{max-width:100%;max-height:100%;object-fit:contain}
+#cropper .spin{width:3rem;height:3rem;border:4px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:ptrspin .8s linear infinite}
+#cropper .ptxt{color:#fff;text-align:center;margin-top:1rem;font-size:.95rem;opacity:.9}
 #scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sframe{position:absolute;left:8%;right:8%;top:36%;height:24%;border:3px solid rgba(255,255,255,.95);border-radius:1rem;box-shadow:0 0 0 100vmax rgba(0,0,0,.4)}
 .stop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 1.2rem) 1.2rem 1rem;text-align:center;color:#fff}
@@ -219,7 +223,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.32';
+const APP_VERSION='1.34';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -578,7 +582,7 @@ function vHelp(){
  ${sec('Die MHD-Übersicht',`<ul><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
  ${sec('Die Suche (Lupe)',`<p>Durchsucht alle Lagerorte nach Name, Menge oder Barcode-Nummer. Mit der Kamera neben dem Suchfeld kannst du auch einen Barcode scannen. Ein Tipp auf ein Ergebnis öffnet den Artikel.</p>`)}
  ${sec('Die Statistik (Diagramm)',`<p>Wähle oben einen Zeitraum: diesen Monat, die letzten 30 Tage, dieses Jahr, letztes Jahr oder einen eigenen Zeitraum. Dann siehst du, wie viel du insgesamt verbraucht und eingekauft hast, und darunter jeden Artikel einzeln, sortiert nach Verbrauch. Ist die Menge pro Packung eingetragen, rechnet die App zusätzlich in kg oder Liter um. Mit dem Filterfeld grenzt du die Auswertung ein: Tippe zum Beispiel „Nudeln“ und wähle „Alle mit „Nudeln“ anzeigen“ oder einen einzelnen Artikel aus der Vorschlagsliste. Das ✕ hebt den Filter wieder auf. Ausgewertet werden alle Buchungen ab Version 1.16.</p><p>Oben rechts öffnet <b>Buchungsverlauf</b> alle Buchungen, nach Tagen sortiert. Tippst du eine an, kannst du sie <b>rückgängig machen</b>: Bestand und Statistik werden zurückgesetzt. Oder du markierst sie <b>als Korrektur</b>: Der Bestand bleibt, die Buchung zählt aber nicht mehr in der Statistik. Das ist praktisch, wenn du eine Fehlbuchung schon von Hand ausgeglichen hast.</p>`)}
- ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
+ ${sec('Die Einstellungen',`<ul><li><b>Lagerorte und Einkaufsorte:</b> anlegen, umbenennen, sortieren und löschen. Liegen in einem Lagerort noch Artikel, fragt die App, wohin sie umziehen. Bei Läden mit verknüpften Artikeln kommt eine Warnung.</li><li><b>Schriftgröße</b> und <b>Darstellung</b> (hell, dunkel oder automatisch wie das iPhone).</li><li><b>Fotos zuschneiden:</b> Der KI-Freisteller schneidet den Artikel entlang seiner Umrisse aus und lässt den Hintergrund weg. Beim ersten Mal lädt die App dafür einmalig rund 55 MB, am besten im WLAN. Liegt die KI daneben, tippst du auf „Rahmen ziehen“. Mit „Nur Rahmen“ kommt immer gleich der Rahmen.</li><li><b>Sicherung:</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Mit „Wiederherstellen“ spielst du sie wieder ein.</li></ul>`)}
  <div class="hint center" style="margin-top:1rem">Vorrat V${APP_VERSION}</div>
  </main>`;
 }
@@ -640,6 +644,7 @@ function vSettings(){
  <div class="hint" style="margin:-.4rem .3rem 0">Die Reihenfolge der Läden gilt auch für die Einkaufsliste.</div>
  <div class="sec">Schriftgröße</div>${seg('font',S.settings.font,[['s','Klein'],['m','Mittel'],['l','Groß']])}
  <div class="sec">Darstellung</div>${seg('theme',S.settings.theme,[['light','Hell'],['dark','Dunkel'],['auto','Automatisch']])}
+ <div class="sec">Fotos zuschneiden</div>${seg('cut',S.settings.cut==='frame'?'frame':'ai',[['ai','KI-Freisteller'],['frame','Nur Rahmen']])}
  <div class="sec">Daten</div>
  <button class="btn" data-act="export">Sicherung exportieren</button>
  <button class="btn" data-act="import">Sicherung wiederherstellen</button>
@@ -946,8 +951,89 @@ const photoInput=document.createElement('input');photoInput.type='file';photoInp
 let photoCb=null;
 photoInput.addEventListener('change',async()=>{const f=photoInput.files[0];photoInput.value='';if(!f||!photoCb)return;const cb=photoCb;
  let img;try{img=await loadImg(f);}catch(e){showToast('Das Foto konnte nicht geladen werden');return;}
- openCropper(img,async r=>{if(!r)return;try{const url=cropToJpeg(img,r);const id=uid();photos[id]=url;await dbPut('photos',id,url);cb(id);}catch(e){showToast('Das Foto konnte nicht gespeichert werden');}});
+ if(S.settings.cut==='frame')frameFlow(img,cb);else aiFlow(img,cb);
 });
+async function savePhoto(url,cb){try{const id=uid();photos[id]=url;await dbPut('photos',id,url);cb(id);}catch(e){showToast('Das Foto konnte nicht gespeichert werden');}}
+function frameFlow(img,cb){openCropper(img,r=>{if(!r)return;let url;try{url=cropToJpeg(img,r);}catch(e){showToast('Das Foto konnte nicht gespeichert werden');return;}savePhoto(url,cb);});}
+/* ---------- KI-Freisteller: kleines neuronales Netz (U²-Net, „silueta“), läuft komplett auf dem Gerät ---------- */
+const AI_PARTS=[1,2,3,4,5].map(n=>'freisteller-'+n+'.bin'),AI_BYTES=44173029;
+let aiSess=null,aiLoading=null;
+function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error('Skript'));document.head.appendChild(sc);});}
+function aiModel(onProg){
+ if(aiSess)return Promise.resolve(aiSess);
+ if(!aiLoading)aiLoading=(async()=>{
+  if(!window.ort)await loadScript('ort.wasm.min.js');
+  ort.env.wasm.wasmPaths=new URL('./',location.href).href;ort.env.wasm.numThreads=1;
+  let cache=null;try{cache=await caches.open('vorrat-ki-1');}catch(e){}
+  const bufs=[];let got=0;
+  for(const p of AI_PARTS){
+   let r=null;try{r=cache&&await cache.match(p);}catch(e){}
+   let fresh=false;if(!r){r=await fetch(p);if(!r.ok)throw new Error('Laden '+r.status);fresh=true;}
+   const ch=[];let n=0;
+   if(r.body&&r.body.getReader){const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;got+=value.length;onProg&&onProg(Math.min(1,got/AI_BYTES));}}
+   else{const b=new Uint8Array(await r.arrayBuffer());ch.push(b);n=b.length;got+=n;onProg&&onProg(Math.min(1,got/AI_BYTES));}
+   const buf=new Uint8Array(n);let o=0;for(const c of ch){buf.set(c,o);o+=c.length;}
+   if(fresh&&cache){try{await cache.put(p,new Response(buf));}catch(e){}}
+   bufs.push(buf);
+  }
+  const all=new Uint8Array(bufs.reduce((a,b)=>a+b.length,0));let o=0;for(const b of bufs){all.set(b,o);o+=b.length;}
+  aiSess=await ort.InferenceSession.create(all,{executionProviders:['wasm'],graphOptimizationLevel:'all'});return aiSess;
+ })().catch(e=>{aiLoading=null;throw e;});
+ return aiLoading;
+}
+async function aiCut(img,onProg){
+ const sess=await aiModel(onProg);
+ const Z=320,N=Z*Z,c=document.createElement('canvas');c.width=c.height=Z;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(img,0,0,Z,Z);
+ const d=g.getImageData(0,0,Z,Z).data,f=new Float32Array(3*N),M=[.485,.456,.406],SD=[.229,.224,.225];
+ for(let i=0;i<N;i++)for(let k=0;k<3;k++)f[k*N+i]=(d[i*4+k]/255-M[k])/SD[k];
+ const out=await sess.run({[sess.inputNames[0]]:new ort.Tensor('float32',f,[1,3,Z,Z])});
+ const m=out[sess.outputNames[0]].data;let mn=Infinity,mx=-Infinity;for(let i=0;i<N;i++){if(m[i]<mn)mn=m[i];if(m[i]>mx)mx=m[i];}
+ if(!(mx-mn>.05))return null;
+ const v=new Float32Array(N);for(let i=0;i<N;i++)v[i]=(m[i]-mn)/(mx-mn);
+ // nur die größte zusammenhängende Fläche behalten (Krümel und Nebensachen weg)
+ const lab=new Int32Array(N).fill(-1),st=new Int32Array(N);let best=-1,bestN=0,nl=0;
+ for(let i=0;i<N;i++){if(v[i]<.5||lab[i]>=0)continue;let sp=0,cnt=0;st[sp++]=i;lab[i]=nl;
+  while(sp){const q=st[--sp];cnt++;const x=q%Z,y=(q/Z)|0;
+   if(x>0&&lab[q-1]<0&&v[q-1]>=.5){lab[q-1]=nl;st[sp++]=q-1;}if(x<Z-1&&lab[q+1]<0&&v[q+1]>=.5){lab[q+1]=nl;st[sp++]=q+1;}
+   if(y>0&&lab[q-Z]<0&&v[q-Z]>=.5){lab[q-Z]=nl;st[sp++]=q-Z;}if(y<Z-1&&lab[q+Z]<0&&v[q+Z]>=.5){lab[q+Z]=nl;st[sp++]=q+Z;}}
+  if(cnt>bestN){bestN=cnt;best=nl;}nl++;}
+ if(bestN<N*.01||bestN>N*.97)return null;
+ // Fläche um 3 Pixel erweitern, damit weiche Kanten erhalten bleiben
+ const keep=new Uint8Array(N);for(let i=0;i<N;i++)if(lab[i]===best)keep[i]=1;
+ for(let it=0;it<3;it++){const k2=keep.slice();for(let i=0;i<N;i++){if(keep[i])continue;const x=i%Z;if((x>0&&keep[i-1])||(x<Z-1&&keep[i+1])||(i>=Z&&keep[i-Z])||(i<N-Z&&keep[i+Z]))k2[i]=1;}keep.set(k2);}
+ const mc=document.createElement('canvas');mc.width=mc.height=Z;const mg=mc.getContext('2d');const md=mg.createImageData(Z,Z);
+ let x0=Z,y0=Z,x1=-1,y1=-1;
+ for(let i=0;i<N;i++){const a=keep[i]?Math.max(0,Math.min(1,(v[i]-.2)/.5)):0;md.data[i*4+3]=Math.round(a*255);
+  if(a>.1){const x=i%Z,y=(i/Z)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+ if(x1<0)return null;mg.putImageData(md,0,0);
+ // auf Arbeitsgröße hochrechnen, Maske anwenden, knapp zuschneiden
+ const W0=img.naturalWidth,H0=img.naturalHeight,sc=Math.min(1,1200/Math.max(W0,H0)),W=Math.round(W0*sc),H=Math.round(H0*sc);
+ const wc=document.createElement('canvas');wc.width=W;wc.height=H;const wg=wc.getContext('2d');wg.drawImage(img,0,0,W,H);
+ // Maske hochskalieren und die Kanten nachschärfen (die KI rechnet nur in 320×320)
+ const kc=document.createElement('canvas');kc.width=W;kc.height=H;const kg=kc.getContext('2d',{willReadFrequently:true});kg.imageSmoothingEnabled=true;kg.imageSmoothingQuality='high';kg.drawImage(mc,0,0,W,H);
+ const kd=kg.getImageData(0,0,W,H),ka=kd.data;for(let i=3;i<ka.length;i+=4){const q=(ka[i]-128)*3+128;ka[i]=q<0?0:q>255?255:q;}kg.putImageData(kd,0,0);
+ wg.globalCompositeOperation='destination-in';wg.drawImage(kc,0,0);
+ const mgX=Math.round(W*.02),mgY=Math.round(H*.02);
+ const bx=Math.max(0,Math.floor(x0/Z*W)-mgX),by=Math.max(0,Math.floor(y0/Z*H)-mgY),bx1=Math.min(W,Math.ceil((x1+1)/Z*W)+mgX),by1=Math.min(H,Math.ceil((y1+1)/Z*H)+mgY);
+ const bw=bx1-bx,bh=by1-by,os=Math.min(1,700/Math.max(bw,bh));
+ const oc=document.createElement('canvas');oc.width=Math.max(1,Math.round(bw*os));oc.height=Math.max(1,Math.round(bh*os));
+ const og=oc.getContext('2d');og.imageSmoothingQuality='high';og.drawImage(wc,bx,by,bw,bh,0,0,oc.width,oc.height);
+ return oc.toDataURL('image/png');
+}
+async function aiFlow(img,cb){
+ const ov=document.createElement('div');ov.id='cropper';
+ ov.innerHTML=`<div class="chint">Artikel wird freigestellt</div><div class="cwrap" style="flex-direction:column"><div class="spin"></div><div class="ptxt">Einen Moment …</div></div>`;
+ document.body.appendChild(ov);const pt=ov.querySelector('.ptxt');
+ let url=null;
+ try{url=await aiCut(img,p=>{pt.textContent=p<1?`KI wird geladen (nur beim ersten Mal): ${Math.round(p*100)} %`:'Einen Moment …';});}catch(e){console.warn('KI',e);}
+ ov.remove();
+ if(!url){showToast('Freistellen hat nicht geklappt, bitte Rahmen ziehen');frameFlow(img,cb);return;}
+ const pv=document.createElement('div');pv.id='cropper';
+ pv.innerHTML=`<div class="chint">So sieht das Foto aus. Passt es?</div><div class="cwrap"><div class="pbox"><img alt="" src="${url}"></div></div><div class="cbar"><button class="btn" data-c="cancel">Abbrechen</button><button class="btn" data-c="frame">Rahmen ziehen</button><button class="btn green" data-c="ok">Übernehmen</button></div>`;
+ document.body.appendChild(pv);
+ pv.querySelector('.cbar').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;pv.remove();
+  if(b.dataset.c==='ok')savePhoto(url,cb);else if(b.dataset.c==='frame')frameFlow(img,cb);};
+}
 function cropToJpeg(img,r){const m=900,s=Math.min(1,m/Math.max(r.w,r.h));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(r.w*s));c.height=Math.max(1,Math.round(r.h*s));c.getContext('2d').drawImage(img,r.x,r.y,r.w,r.h,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.8);}
 /* Artikel automatisch erkennen: Hintergrund als Farbverlauf aus dem Bildrand schätzen (gleicht ungleichmäßiges Licht aus),
    abweichende Pixel markieren, Rauschen entfernen und die größte zusammenhängende Fläche nahe der Bildmitte nehmen */
@@ -1083,6 +1169,7 @@ $('#app').addEventListener('click',e=>{
   case 'stow':startStow();break;
   case 'font':S.settings.font=b.dataset.val;persist();render();break;
   case 'theme':S.settings.theme=b.dataset.val;persist();render();break;
+  case 'cut':S.settings.cut=b.dataset.val;persist();render();break;
   case 'locup':case 'locdown':moveIn(S.locations,id,a==='locup'?-1:1);break;
   case 'storeup':case 'storedown':moveIn(S.stores,id,a==='storeup'?-1:1);break;
   case 'locren':editLocSheet(id);break;
