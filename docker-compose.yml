@@ -1,0 +1,13 @@
+# Vorrat-Server auf dem Raspberry Pi
+# Start:  docker compose up -d
+services:
+  vorrat:
+    image: python:3.12-alpine
+    container_name: vorrat
+    command: python -u /app/server.py
+    volumes:
+      - ./:/app:ro                  # App-Dateien aus dem GitHub-Repository
+      - ../vorrat-daten:/data       # Deine Daten (Artikel, Fotos, Sicherungen)
+    ports:
+      - "127.0.0.1:8080:8080"       # nur über Tailscale erreichbar
+    restart: unless-stopped

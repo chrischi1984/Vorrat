@@ -223,7 +223,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.34';
+const APP_VERSION='1.35';
 const numOrNull=v=>(v==null||String(v).trim()==='')?null:Math.max(0,parseInt(v,10)||0);
 const numDec=v=>{if(v==null)return null;const t=String(v).replace(',','.').trim();if(!t)return null;const n=parseFloat(t);return isFinite(n)&&n>=0?Math.round(n*1000)/1000:null;};
 /* Menge pro Stück auslesen, z. B. "500 g", "1,5 l", "6 x 0,33 l" -> {dim:'kg'|'l', val} */
@@ -249,11 +249,35 @@ const byMhd=(a,b)=>mhdKey(a)<mhdKey(b)?-1:mhdKey(a)>mhdKey(b)?1:0;
 let idb=null,memMode=false;
 function openDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open('vorrat-app',1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('photos'))d.createObjectStore('photos');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});}
 function tx(store,mode,fn){return new Promise((res,rej)=>{if(!idb){res(undefined);return;}try{const t=idb.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}catch(e){rej(e);}});}
+/* Server-Modus: Läuft die App auf dem Raspberry Pi, liegen alle Daten dort statt auf dem iPhone */
+let srv=false,srvRev=0,srvSaving=false,srvDirty=false,srvWait=false,srvFail=false;
+const srvOk=async r=>{if(!r.ok)throw new Error('Server '+r.status);return r;};
+async function detectServer(){try{const c=new AbortController();const t=setTimeout(()=>c.abort(),4000);const r=await fetch('api/ping',{cache:'no-store',signal:c.signal});clearTimeout(t);if(!r.ok)return false;const j=await r.json();return !!(j&&j.app==='vorrat-server');}catch(e){return false;}}
 const dbGet=(st,k)=>tx(st,'readonly',s=>s.get(k));
-const dbPut=(st,k,v)=>tx(st,'readwrite',s=>s.put(v,k));
-const dbDel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
-const dbClear=st=>tx(st,'readwrite',s=>s.clear());
-function dbAllPhotos(){return new Promise((res,rej)=>{if(!idb){res({});return;}const out={};const t=idb.transaction('photos','readonly');const c=t.objectStore('photos').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue();}};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);});}
+const dbPut=(st,k,v)=>srv?(st==='photos'?fetch('api/photos/'+encodeURIComponent(k),{method:'PUT',headers:{'Content-Type':'text/plain'},body:v}).then(srvOk):Promise.resolve()):tx(st,'readwrite',s=>s.put(v,k));
+const dbDel=(st,k)=>srv?(st==='photos'?fetch('api/photos/'+encodeURIComponent(k),{method:'DELETE'}).then(srvOk):Promise.resolve()):tx(st,'readwrite',s=>s.delete(k));
+const dbClear=st=>srv?(st==='photos'?fetch('api/photos',{method:'DELETE'}).then(srvOk):Promise.resolve()):tx(st,'readwrite',s=>s.clear());
+async function srvPhotoList(){const ids=await (await srvOk(await fetch('api/photos',{cache:'no-store'}))).json();const out={};for(const id of ids)out[id]='api/photos/'+encodeURIComponent(id);return out;}
+function srvSave(){
+ srvDirty=true;if(srvSaving||srvWait)return;srvSaving=true;srvDirty=false;
+ fetch('api/state',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({rev:srvRev,state:S})})
+ .then(async r=>{
+  if(r.status===409){const cur=await r.json();srvRev=cur.rev;if(cur.state){S=cur.state;normalize();Object.assign(photos,await srvPhotoList());}srvDirty=false;render();showToast('Auf einem anderen Gerät wurde etwas geändert. Der neue Stand ist geladen, bitte prüfe deine letzte Änderung.',null,8000);return;}
+  await srvOk(r);srvRev=(await r.json()).rev;if(srvFail){srvFail=false;showToast('Wieder mit dem Server verbunden, alles gespeichert');}
+ })
+ .catch(()=>{srvDirty=true;if(!srvFail){srvFail=true;showToast('Server nicht erreichbar. Die Änderung wird gespeichert, sobald er wieder da ist.',null,6000);}srvWait=true;setTimeout(()=>{srvWait=false;if(srvDirty)srvSave();},5000);})
+ .finally(()=>{srvSaving=false;if(srvDirty&&!srvWait)srvSave();});
+}
+async function srvRefresh(){
+ if(!srv||srvSaving||srvDirty||srvWait)return;
+ const v=stack[stack.length-1];if(v&&v.v==='form')return;if(document.querySelector('.backdrop,#cropper,#scanner'))return;
+ try{const j=await (await srvOk(await fetch('api/state',{cache:'no-store'}))).json();
+  if(j.rev!==srvRev&&j.state&&!srvSaving&&!srvDirty){srvRev=j.rev;S=j.state;normalize();Object.assign(photos,await srvPhotoList());render();}}catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)srvRefresh();});
+setInterval(()=>{if(!document.hidden)srvRefresh();},30000);
+async function photoData(id){const v=photos[id];if(!v||v.startsWith('data:'))return v;const b=await (await srvOk(await fetch(v))).blob();return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);});}
+function dbAllPhotos(){if(srv)return srvPhotoList();return new Promise((res,rej)=>{if(!idb){res({});return;}const out={};const t=idb.transaction('photos','readonly');const c=t.objectStore('photos').openCursor();c.onsuccess=()=>{const cur=c.result;if(cur){out[cur.key]=cur.value;cur.continue();}};t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);});}
 
 /* ---------- Daten ---------- */
 let S=null;const photos={};
@@ -268,7 +292,7 @@ function normalize(){
  S.cart=S.cart||{};S.extra=S.extra||{};S.log=Array.isArray(S.log)?S.log:[];
  for(const it of S.items){it.prices=it.prices||[];it.batches=it.batches||[];it.linked=(it.linked||[]).filter(x=>x!==it.id&&S.items.some(o=>o.id===x));if(!S.locations.find(l=>l.id===it.locationId))it.locationId=S.locations[0].id;}
 }
-function persist(){if(memMode)return;dbPut('kv','state',JSON.stringify(S)).catch(e=>showToast('Speichern fehlgeschlagen: '+(e&&e.message||e)));}
+function persist(){if(memMode)return;if(srv){srvSave();return;}dbPut('kv','state',JSON.stringify(S)).catch(e=>showToast('Speichern fehlgeschlagen: '+(e&&e.message||e)));}
 const snap=()=>JSON.stringify(S);
 function restore(s){S=JSON.parse(s);normalize();persist();render();}
 const item=id=>S.items.find(i=>i.id===id);
@@ -648,7 +672,7 @@ function vSettings(){
  <div class="sec">Daten</div>
  <button class="btn" data-act="export">Sicherung exportieren</button>
  <button class="btn" data-act="import">Sicherung wiederherstellen</button>
- <div class="hint" style="margin:.6rem .3rem">Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Damit kannst du die Daten auch später auf einen Server umziehen.</div>
+ <div class="hint" style="margin:.6rem .3rem">${srv?'<b>Speicherort: Server (Raspberry Pi).</b> Alle Daten liegen auf dem Pi, er legt jeden Tag selbst eine Sicherung an und hebt 30 Tage auf. Eine zusätzliche Sicherung auf dem iPhone schadet trotzdem nicht.':'<b>Speicherort: dieses iPhone.</b> Alle Daten liegen nur auf diesem Gerät. Exportiere ab und zu eine Sicherung, zum Beispiel in die iCloud-Dateien. Damit kannst du die Daten auch auf den Server umziehen.'}</div>
  <div class="hint center">Vorrat V${APP_VERSION}</div>
  </main>`;
 }
@@ -1104,7 +1128,7 @@ function gcPhotos(){const used=new Set(S.items.map(i=>i.photo).filter(Boolean));
 /* ---------- Export / Import ---------- */
 async function doExport(){
  const data={app:'vorrat',format:1,exported:new Date().toISOString(),state:S,photos:{}};
- for(const it of S.items){if(it.photo&&photos[it.photo])data.photos[it.photo]=photos[it.photo];}
+ for(const it of S.items){if(it.photo&&photos[it.photo]){try{data.photos[it.photo]=await photoData(it.photo);}catch(e){}}}
  const name=`Vorrat-Sicherung-${today()}.json`;const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
  try{const file=new File([blob],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return;}}catch(e){if(e&&e.name==='AbortError')return;}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);
@@ -1203,10 +1227,18 @@ try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if
 })();
 /* ---------- Start ---------- */
 (async function init(){
- try{idb=await openDB();const raw=await dbGet('kv','state');S=raw?JSON.parse(raw):null;Object.assign(photos,await dbAllPhotos());}
- catch(e){memMode=true;idb=null;}
+ let fresh=false;
+ srv=await detectServer();
+ if(srv){
+  try{const j=await (await srvOk(await fetch('api/state',{cache:'no-store'}))).json();srvRev=j.rev;S=j.state;fresh=!j.state;Object.assign(photos,await dbAllPhotos());}
+  catch(e){memMode=true;S=null;showToast('Der Server antwortet nicht richtig. Änderungen werden gerade nicht gespeichert.',null,10000);}
+ }else{
+  try{idb=await openDB();const raw=await dbGet('kv','state');S=raw?JSON.parse(raw):null;Object.assign(photos,await dbAllPhotos());}
+  catch(e){memMode=true;idb=null;}
+ }
  if(!S)S=defaults();
- normalize();gcPhotos();persist();
+ normalize();if(!memMode)gcPhotos();persist();
+ if(fresh){render();showToast('Willkommen auf dem Pi! Spiel jetzt deine Sicherung vom iPhone ein.',()=>importInput.click(),20000,'Einspielen');return;}
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
  render();
  const m=dueCount();if(m)showToast(m===1?'1 Artikel läuft bald ab':`${m} Artikel laufen bald ab`,()=>go({v:'mhd'}),8000,'Anzeigen');
