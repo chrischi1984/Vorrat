@@ -399,7 +399,8 @@ def mhd_due(S, today):
                 g['added'] = b['added']
         for mhd, g in groups.items():
             try:
-                fresh = days_between(g['added'] or today, mhd) <= 90
+                shelf = it.get('shelf')
+                fresh = True if shelf == 'fresh' else False if shelf == 'long' else days_between(g['added'] or today, mhd) <= 90
                 left = days_between(today, mhd)
             except ValueError:
                 continue
