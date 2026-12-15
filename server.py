@@ -650,6 +650,7 @@ def offers_run(force=False):
             by_q.setdefault(q, []).append((it, w))
         key = c.get('apikey')
         today = now_local().date().isoformat()
+        horizon = (now_local().date() + timedelta(days=7)).isoformat()
         for q, lst in by_q.items():
             data = None
             for attempt in (1, 2):
@@ -679,6 +680,8 @@ def offers_run(force=False):
                 to = (dates[0].get('to') or '')[:10] if dates else ''
                 fr = (dates[0].get('from') or '')[:10] if dates else ''
                 if to and to < today:
+                    continue
+                if fr and fr > horizon:  # nur bis eine Woche im Voraus
                     continue
                 if not store_ok(o.get('advertisers'), stores):
                     continue
@@ -720,7 +723,11 @@ def offers_run(force=False):
                     continue
                 seen.add(iid)
                 p = ('%.2f €' % h['price']).replace('.', ',') if h['price'] is not None else ''
-                lines.append('%s: %s %s' % (names.get(iid, '?'), h['store'], p))
+                wd = ''
+                if h.get('from') and h['from'] > today:
+                    d_ = date.fromisoformat(h['from'])
+                    wd = ' (erst ab %s %d.%d.)' % (['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][d_.weekday()], d_.day, d_.month)
+                lines.append('%s: %s %s%s' % (names.get(iid, '?'), h['store'], p, wd))
             body = '\n'.join(lines[:4]) + ('\nund %d weitere' % (len(lines) - 4) if len(lines) > 4 else '')
             try:
                 push_send({'title': 'Vorrat: %d Angebot%s für dich' % (len(lines), '' if len(lines) == 1 else 'e'),
