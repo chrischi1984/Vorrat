@@ -754,6 +754,70 @@ def offers_loop():
         time.sleep(300)
 
 
+# ---------------------------------------------------------------------------
+# Kuechenscanner: Barcode gescannt -> ein Stueck ausbuchen
+# Unbekannte oder leere Artikel landen als offene Scans in der App.
+# ---------------------------------------------------------------------------
+def take_from_group(S, g, n, who, t_ms):
+    batches = sorted(((b, it) for it in g for b in it.get('batches') or [] if float(b.get('qty') or 0) > 0),
+                     key=lambda x: x[0].get('mhd') or '9999-99-99')
+    left, used = n, {}
+    for b, it in batches:
+        if left <= 0:
+            break
+        t = min(float(b['qty']), left)
+        b['qty'] = float(b['qty']) - t
+        if float(b['qty']).is_integer():
+            b['qty'] = int(b['qty'])
+        left -= t
+        used.setdefault(it['id'], []).append({'qty': int(t) if float(t).is_integer() else t,
+                                               'mhd': b.get('mhd'), 'added': b.get('added')})
+    S.setdefault('log', [])
+    for it in g:
+        if it['id'] in used:
+            it['batches'] = [b for b in it['batches'] if float(b.get('qty') or 0) > 0]
+            S['log'].append({'id': 'scan' + secrets.token_hex(5), 't': t_ms, 'itemId': it['id'], 'name': it['name'],
+                             'menge': it.get('menge') or '', 'type': 'out',
+                             'qty': sum(u['qty'] for u in used[it['id']]), 'who': who, 'used': used[it['id']]})
+    return used
+
+
+def scan_out(ean, device, t_ms):
+    ean = re.sub(r'\s', '', str(ean or ''))[:64]
+    if not ean:
+        raise ValueError('kein Barcode')
+    with lock:
+        cur = load_state()
+        S = cur.get('state')
+        if not S:
+            raise ValueError('kein Vorrat angelegt')
+        hits = [it for it in S.get('items') or [] if (it.get('ean') or '').strip() == ean]
+        res = {'ok': True}
+        if hits:
+            g = []
+            for h in hits:
+                for x in group_of(S, h):
+                    if x not in g:
+                        g.append(x)
+            if sum(count(x) for x in g) > 0:
+                used = take_from_group(S, g, 1, device, t_ms)
+                name = next(x['name'] for x in g if x['id'] in used)
+                res.update(status='out', msg='1× %s ausgebucht' % name)
+            else:
+                S.setdefault('openScans', []).append({'id': 'os' + secrets.token_hex(5), 't': t_ms, 'ean': ean,
+                                                      'device': device, 'reason': 'leer', 'itemId': hits[0]['id']})
+                res.update(status='open', msg='%s ist laut Vorrat leer' % hits[0]['name'])
+        else:
+            S.setdefault('openScans', []).append({'id': 'os' + secrets.token_hex(5), 't': t_ms, 'ean': ean,
+                                                  'device': device, 'reason': 'unbekannt'})
+            res.update(status='open', msg='Barcode unbekannt')
+        daily_backup()
+        new = {'rev': cur['rev'] + 1, 'saved': int(time.time()), 'state': S}
+        write_atomic(STATE, json.dumps(new, ensure_ascii=False).encode())
+    print('Scan %s von %s: %s' % (ean, device, res['msg']), flush=True)
+    return res
+
+
 class H(BaseHTTPRequestHandler):
     server_version = 'Vorrat'
 
@@ -854,6 +918,14 @@ class H(BaseHTTPRequestHandler):
 
     def static(self, path):
         name = path.lstrip('/') or 'index.html'
+        if name in ('kuechenscanner.py', 'kuechenscanner.service'):
+            fp = os.path.join(APP_DIR, name)
+            with open(fp, 'rb') as f:
+                data = f.read()
+            host = self.headers.get('Host') or 'localhost:8080'
+            base = ('https://' if '.ts.net' in host else 'http://') + host
+            data = data.replace(b'__VORRAT_URL__', base.encode())
+            return self.send(200, data, 'text/plain; charset=utf-8', {'Cache-Control': 'no-cache'})
         ext = os.path.splitext(name)[1].lower()
         # nur App-Dateien direkt im Repo, keine versteckten Dateien, keine Unterordner
         if '/' in name or name.startswith('.') or ext not in STATIC:
@@ -883,6 +955,11 @@ class H(BaseHTTPRequestHandler):
                 from urllib.parse import parse_qs
                 text = (parse_qs(urlparse(self.path).query).get('text') or [''])[0]
             return self.send(200, siri(text), 'text/plain; charset=utf-8', {'Cache-Control': 'no-store'})
+        if p == 'scan' and m == 'POST':
+            req = json.loads(self.body() or b'{}')
+            t_ms = req.get('t')
+            t_ms = int(t_ms) if isinstance(t_ms, (int, float)) and t_ms > 1e12 else int(time.time() * 1000)
+            return self.send(200, scan_out(req.get('ean'), str(req.get('device') or 'Scanner')[:40], t_ms))
         if p == 'angebote' and m == 'GET':
             c = off_cfg()
             r = off_results()

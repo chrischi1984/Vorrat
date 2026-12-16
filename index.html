@@ -111,6 +111,8 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:1.2rem 1.2rem 0 0;padding:1.1rem 1rem calc(1rem + env(safe-area-inset-bottom))}
 .sheet h2{margin:.1rem 0 .9rem;font-size:1.2rem}
+.openbar{display:flex;gap:.8rem;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:.9rem;padding:.8rem 1rem;margin:0 0 .9rem;background:#fef3c7;color:#78350f;font:inherit;font-weight:700;text-align:left}.openbar span{font-weight:600;opacity:.8;white-space:nowrap}
+html[data-theme=dark] .openbar{background:#4a3a12;color:#fde68a}
 .soonpill{display:inline-block;background:#2747c7;color:#fff;border-radius:.4rem;padding:.05rem .45rem;font-weight:700;white-space:nowrap}
 .qbtn{background:none;border:0;font:inherit;color:inherit;padding:.4rem .5rem;border-radius:.6rem;cursor:pointer}.qbtn:active{background:var(--card2)}.qbtn small{font-size:.7rem;margin-left:.15rem;opacity:.6}
 .stepper{display:flex;gap:.6rem;align-items:center;justify-content:center;margin:.6rem 0}.stepper input{width:5rem;text-align:center;font-size:1.6rem;font-weight:700}.stepper .mini{width:3rem;height:3rem;font-size:1.6rem}
@@ -232,9 +234,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.45';
+const APP_VERSION='1.46';
 /* Versionshistorie: neue Versionen oben ergänzen */
 const VERSIONS=[
+ ['1.46','16.12.2026',['Küchenscanner: Barcode scannen bucht ein Stück aus (Raspberry Pi Zero mit USB-Scanner)','Nicht zugeordnete Scans erscheinen auf der Startseite und lassen sich zuordnen, neu anlegen oder verwerfen']],
  ['1.45','16.12.2026',['Genau zur Hälfte zwischen Mindest- und Höchstbestand gefüllt zählt jetzt als grün']],
  ['1.44','16.12.2026',['Farbige Rahmen im Lagerort funktionieren jetzt auch im Dunkelmodus','Zusätzlich ein farbiges Dreieck unten rechts hinter der Anzahl']],
  ['1.43','16.12.2026',['Lagerort: Standardsortiment nach Füllstand sortiert, mit farbigem Rahmen (rot = Mindestbestand erreicht oder auf der Einkaufsliste, gelb = unter der Hälfte, grün = gut gefüllt)','Artikel ohne festen Bestand: die meisten oben, leere ganz unten']],
@@ -318,6 +321,7 @@ function defaults(){const L=n=>({id:uid(),name:n});return{v:1,settings:{theme:'l
 function normalize(){
  if(!S||typeof S!=='object')S=defaults();
  S.settings=Object.assign({theme:'light',font:'m'},S.settings||{});
+ if(!Array.isArray(S.openScans))S.openScans=[];
  if(!Array.isArray(S.locations)||!S.locations.length)S.locations=defaults().locations;
  for(const l of S.locations)if(!l.icon||!LOC_ICONS[l.icon])l.icon=guessIcon(l.name);
  if(!Array.isArray(S.stores))S.stores=[];
@@ -380,7 +384,7 @@ function render(){
  let v=cur();
  while(stack.length>1&&((v.v==='item'&&!item(v.id))||(v.v==='loc'&&!S.locations.find(l=>l.id===v.id)))){stack.pop();v=cur();}
  let h='';
- switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'stats':h=vStats(v);break;case 'journal':h=vJournal(v);break;case 'angebote':h=vOffers();break;case 'form':h=vForm(v);break;}
+ switch(v.v){case 'home':h=vHome();break;case 'loc':h=vLoc(v);break;case 'item':h=vItem(v);break;case 'cart':h=vCart();break;case 'settings':h=vSettings();break;case 'mhd':h=vMhd();break;case 'search':h=vSearch(v);break;case 'help':h=vHelp();break;case 'stats':h=vStats(v);break;case 'journal':h=vJournal(v);break;case 'openscans':h=vOpenScans();break;case 'angebote':h=vOffers();break;case 'form':h=vForm(v);break;}
  $('#app').innerHTML=h;
 }
 function header(title,opt){opt=opt||{};return `<header class="top${opt.ver?' home':''}">${opt.back?`<button class="iconbtn" data-act="back" aria-label="Zurück">${ICON.back}</button>`:''}<h1>${esc(title)}${opt.ver?` <small class="ver">V${APP_VERSION}</small>`:''}</h1>${opt.actions||''}</header>`;}
@@ -396,7 +400,8 @@ function vHome(){
  const ents=mhdEntries();let anyDot=false;
  const tiles=S.locations.map(l=>{const n=S.items.filter(i=>i.locationId===l.id).length;const e=ents.filter(x=>x.it.locationId===l.id);const red=e.filter(x=>x.left<0).length,yel=e.filter(x=>x.left>=0&&x.due).length;if(red||yel)anyDot=true;
   return `<button class="ltile" data-act="openloc" data-id="${l.id}"><span class="wm">${locSvg(l.icon)}</span><span class="lt"><span class="ln">${esc(l.name)}</span><span class="lc">${n} Artikel</span></span><span class="lw">${yel?`<span class="warn y">${yel} Artikel kurz vor MHD</span>`:''}${red?`<span class="warn r">${red} Artikel MHD abgelaufen</span>`:''}</span></button>`;}).join('');
- return header('Vorrat',{actions:topActions(true),ver:true})+`<main><div class="ltiles">${tiles}</div>
+ const nOpen=(S.openScans||[]).length;
+ return header('Vorrat',{actions:topActions(true),ver:true})+`<main>${nOpen?`<button class="openbar" data-act="openscans">⚠️ ${nOpen} Scan${nOpen>1?'s':''} nicht zugeordnet <span>Ansehen ›</span></button>`:''}<div class="ltiles">${tiles}</div>
  ${memMode?'<p class="empty">Achtung: Der Speicher ist hier nicht verfügbar. Daten gehen beim Schließen verloren.</p>':''}</main>`+fabs(true);
 }
 /* ---------- Screen 2: Artikel im Lagerort ---------- */
@@ -1039,6 +1044,26 @@ function consume(it,n){
  it.batches=it.batches.filter(b=>b.qty>0);logAdd(it,'out',n,{used});persist();render();
  showToast(`${n}× ${it.name} ausgebucht${need(it)>0?' – steht jetzt auf der Einkaufsliste':''}`,()=>restore(before));
 }
+/* ---------- Offene Scans vom Küchenscanner ---------- */
+function vOpenScans(){
+ const list=[...(S.openScans||[])].sort((a,b)=>b.t-a.t);
+ const when=t=>new Date(t).toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+ return header('Offene Scans',{back:true})+`<main><div class="hint" style="margin:0 .3rem .8rem">Diese Scans konnte der Pi keinem Artikel mit Bestand zuordnen. Ordne sie zu, leg einen neuen Artikel an oder verwirf sie.</div>
+ ${list.length?`<div class="list">${list.map(o=>{const it=o.itemId&&item(o.itemId);return `<div class="li" style="display:block"><span class="t"><b>${it?esc(it.name):'Unbekannter Barcode'}</b><small style="display:block">${esc(o.ean)} · ${esc(o.device||'Scanner')} · ${when(o.t)}</small><small style="display:block;color:#b45309;font-weight:600">${o.reason==='leer'?'Laut Vorrat war davon nichts mehr da.':'Diesen Barcode kennt die App noch nicht.'}</small></span>
+  <div class="btnrow" style="margin-top:.5rem">${it?`<button class="btn" data-act="openitem" data-id="${it.id}">Zum Artikel</button>`:`<button class="btn" data-act="osassign" data-id="${o.id}">Zuordnen</button><button class="btn" data-act="osnew" data-id="${o.id}">Neu anlegen</button>`}<button class="btn danger" data-act="osdrop" data-id="${o.id}">Verwerfen</button></div></div>`;}).join('')}</div>`:'<div class="empty">Alles zugeordnet.</div>'}</main>`;
+}
+function assignScan(o){
+ const sh=openSheet(`<h2>Welcher Artikel ist das?</h2><p class="muted">Barcode ${esc(o.ean)}</p><label class="f"><span>Suchen</span><input id="asQ" autocomplete="off" placeholder="Name eintippen"></label><div class="list" id="asL"></div><div class="btnrow"><button class="btn" data-x="no">Abbrechen</button></div>`);
+ const q=sh.querySelector('#asQ'),L=sh.querySelector('#asL');
+ const draw=()=>{const t=q.value.trim().toLowerCase();const r=S.items.filter(i=>!t||i.name.toLowerCase().includes(t)).sort(byName).slice(0,30);
+  L.innerHTML=r.map(i=>`<button class="li" data-id="${i.id}">${thumbHTML(i,'thumb sm')}<span class="t"><b>${esc(i.name)}</b><small>${esc([i.menge,count(i)+'× da',i.ean?'Barcode '+i.ean:'noch ohne Barcode'].filter(Boolean).join(' · '))}</small></span></button>`).join('')||'<div class="empty">Nichts gefunden</div>';};
+ draw();q.oninput=draw;setTimeout(()=>q.focus(),50);
+ sh.onclick=e=>{if(e.target.closest('[data-x=no]')){closeSheet();return;}const b=e.target.closest('[data-id]');if(!b)return;const it=item(b.dataset.id);closeSheet();
+  S.openScans=S.openScans.filter(x=>x.id!==o.id);let note='';
+  if(!it.ean){it.ean=o.ean;note=' · Barcode gespeichert';}
+  if(count(it)>0){consume(it,1);showToast(`1× ${it.name} ausgebucht${note}`);}
+  else{persist();render();showToast(`${it.name} zugeordnet, aber kein Bestand mehr da${note}`,null,5000);}};
+}
 /* ---------- Detail-Sheets ---------- */
 function openHistory(id){
  const it=item(id);const sh=openSheet('');
@@ -1275,6 +1300,10 @@ $('#app').addEventListener('click',e=>{
   case 'settings':go({v:'settings'});break;
   case 'openloc':go({v:'loc',id});break;
   case 'openitem':go({v:'item',id});break;
+  case 'openscans':go({v:'openscans'});break;
+  case 'osdrop':{const i=S.openScans.findIndex(x=>x.id===id);if(i>=0){const before=snap();S.openScans.splice(i,1);persist();render();showToast('Scan verworfen',()=>restore(before));}break;}
+  case 'osnew':{const o=S.openScans.find(x=>x.id===id);if(o){S.openScans=S.openScans.filter(x=>x.id!==id);persist();handleScan({},o.ean);}break;}
+  case 'osassign':{const o=S.openScans.find(x=>x.id===id);if(o)assignScan(o);break;}
   case 'shelf':{const it=item(cur().id);if(it){const val=b.dataset.val||null;if(val)it.shelf=val;else delete it.shelf;for(const o of linkedItems(it).concat(linkedBy(it))){if(val)o.shelf=val;else delete o.shelf;}persist();render();showToast(val==='fresh'?'Als frischer Artikel markiert':val==='long'?'Als haltbarer Artikel markiert':'Haltbarkeit wieder automatisch');}break;}
   case 'offersrun':offersRun();break;
   case 'openoffers':go({v:'angebote'});loadOffers().then(render);break;
