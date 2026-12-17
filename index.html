@@ -86,6 +86,7 @@ html.fs-l .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tile .tr{display:flex;align-items:baseline;justify-content:space-between;gap:.2rem;margin-top:.1rem}
 .tile .tm{font-size:.62rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tile .tc{font-size:1.1rem;font-weight:800;flex:none;white-space:nowrap}.tile .tc .pl{font-size:.62em}
+.tile .tc:has(.cn.d3,.cn.d4):has(.pl){display:flex;flex-direction:column-reverse;align-items:flex-end;line-height:.95;margin-top:-.5rem}.tile .tc:has(.cn.d3,.cn.d4) .pl{font-size:.55em;margin-bottom:.05rem}.tile .tc:has(.cn.d3,.cn.d4):has(.pl) .cn{font-size:1em}
 .card{background:var(--card);border-radius:1rem;padding:1rem;box-shadow:var(--shadow);margin-bottom:.8rem}
 .dhead{display:flex;gap:1rem;align-items:flex-start;padding-bottom:.6rem}
 .dhead .dn{font-size:1.35rem;font-weight:700;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.pl{font-size:.55em;font-weight:700}
@@ -249,9 +250,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.49';
+const APP_VERSION='1.50';
 /* Versionshistorie: neue Versionen oben ergänzen */
 const VERSIONS=[
+ ['1.50','17.12.2026',['Ab dreistelliger Anzahl steht die Einheit über der Zahl, das Dreieck bleibt klein','Mengen mit Komma statt Punkt, ,0 fällt weg (240 g statt 240.0 g)']],
  ['1.49','17.12.2026',['Einheiten kürzer: Stk, L, Kg, g, ml','Große Anzahlen werden kleiner dargestellt, damit die Einheit sichtbar bleibt']],
  ['1.48','17.12.2026',['Preis pro kg, Liter oder Stück: auf der Artikelseite wählbar, die Historie zeigt ihn zu jedem Preis','Preishistorie schlanker, Preise lassen sich nicht mehr löschen','Neuer blauer Knopf auf der Artikelseite: direkt auf die Einkaufsliste']],
  ['1.47','17.12.2026',['Lagerort: Dreieck „MHD“ oben links bei Artikeln kurz vor MHD (gelb) oder mit abgelaufenem MHD (rot)']],
@@ -300,7 +302,9 @@ const limTxt=(it,v)=>{const p=pcs(it);return p?((v==null||v==='')?'–':`${v} ${
 const amountIn=(it,u)=>{const a=parseAmount(it.menge);return a&&a.dim===u?a.val:null;};
 const unitLabel=u=>u==='kg'?'Kg':u==='l'?'L':'Stk';
 /* Anzeige von Mengen mit kurzen Einheiten: Stk, L, Kg, g, ml */
-const mDisp=m=>String(m||'').replace(/(\d)\s*(kg|kilo)\b/gi,'$1 Kg').replace(/(\d)\s*ml\b/gi,'$1 ml').replace(/(\d)\s*(l|ltr|liter)\b/gi,'$1 L').replace(/(\d)\s*(g|gr)\b/gi,'$1 g').replace(/St(ü|ue)ck/g,'Stk');
+/* Zahlen deutsch: Komma statt Punkt, ",0" weglassen (240.0 → 240, 1.50 → 1,5); 1.000 bleibt Tausender */
+const numDE=t=>String(t||'').replace(/(\d+)[.,](\d+)/g,(m,a,b,o,str)=>{if(m.includes('.')&&b.length===3&&a!=='0'&&!/[.,]\d/.test(str.slice(o+m.length)))return m;b=b.replace(/0+$/,'');return b?a+','+b:a;});
+const mDisp=m=>numDE(m).replace(/(\d)\s*(kg|kilo)\b/gi,'$1 Kg').replace(/(\d)\s*ml\b/gi,'$1 ml').replace(/(\d)\s*(l|ltr|liter)\b/gi,'$1 L').replace(/(\d)\s*(g|gr)\b/gi,'$1 g').replace(/St(ü|ue)ck/g,'Stk');
 const pLab=l=>/^St(ü|ue)ck$/i.test(String(l||''))?'Stk':String(l||'');
 const cnSpan=q=>`<span class="cn d${Math.min(4,String(q).replace(/[^0-9]/g,'').length||1)}">${q}</span>`;
 const fmtQty=(v,u)=>(v==null||v==='')?'–':(u==='stk'?(v+' Stk'):Number(v).toLocaleString('de-DE',{maximumFractionDigits:2})+' '+unitLabel(u));
@@ -497,7 +501,7 @@ const M_UNITS=[['g','g'],['kg','Kg'],['ml','ml'],['l','L'],['Stück','Stk']];
 /* "500 ml" -> {v:'500',u:'ml'}; nicht zerlegbare Angaben (z. B. "6 x 0,33 l") bleiben als Text erhalten */
 function splitM(m){const r=String(m||'').trim().match(/^(\d+(?:[.,]\d+)?)\s*(g|gr|kg|ml|l|ltr|liter|stück|stk|st)\.?$/i);if(!r)return null;const u=r[2].toLowerCase();
  const map={g:'g',gr:'g',kg:'kg',ml:'ml',l:'l',ltr:'l',liter:'l','stück':'Stück',stk:'Stück',st:'Stück'};return{v:r[1].replace('.',','),u:map[u]};}
-function prepMenge(d){if(d.mval!==undefined)return;const p=splitM(d.menge);if(p){d.mval=p.v;d.munit=p.u;d.mlegacy=false;}else{d.mval='';d.munit='g';d.mlegacy=!!String(d.menge||'').trim();}}
+function prepMenge(d){if(d.mval!==undefined)return;const p=splitM(d.menge);if(p){d.mval=numDE(p.v);d.munit=p.u;d.mlegacy=false;}else{d.mval='';d.munit='g';d.mlegacy=!!String(d.menge||'').trim();}}
 /* Neuen Lagerort / Laden direkt anlegen (oder vorhandenen gleichen Namens nehmen) */
 function addPlace(kind,name){
  const arr=kind==='loc'?S.locations:S.stores;name=(name||'').trim();if(!name)return null;
@@ -520,7 +524,7 @@ document.addEventListener('change',e=>{
  askPlace(f==='locationId'?'loc':'store',id=>{if(id)v.d[f]=id;render();});
 });
 function readForm(v){document.querySelectorAll('#app [data-f]').forEach(el=>{v.d[el.dataset.f]=el.value;});
- const d=v.d;if(d.mval!==undefined){const val=String(d.mval||'').trim().replace('.',',');if(val)d.menge=val+' '+(d.munit||'g');else if(!d.mlegacy)d.menge='';}}
+ const d=v.d;if(d.mval!==undefined){const val=numDE(String(d.mval||'').trim());if(val)d.menge=val+' '+(d.munit||'g');else if(!d.mlegacy)d.menge='';}}
 function vForm(v){
  const d=v.d,book=v.mode!=='edit',it=d.itemId?item(d.itemId):null,lp=it&&lastPrice(it);
  const title=v.mode==='edit'?'Artikel bearbeiten':v.mode==='stow'?'Einlagern':'Einbuchen';
