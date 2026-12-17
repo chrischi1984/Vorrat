@@ -115,6 +115,14 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:1.2rem 1.2rem 0 0;padding:1.1rem 1rem calc(1rem + env(safe-area-inset-bottom))}
 .sheet h2{margin:.1rem 0 .9rem;font-size:1.2rem}
+.prow{align-items:center}.prow .pu{flex:1;display:flex;justify-content:center;align-items:center;gap:.35rem;min-width:0}
+.seg.mini3{display:inline-flex;margin:0}.seg.mini3 button{padding:.25rem .45rem;font-size:.75rem}
+.ppk{width:3.3rem;padding:.3rem .35rem;font-size:.85rem;text-align:center}
+.psub{font-size:.85rem;text-align:right;margin:-.35rem 0 .45rem;padding-right:.1rem}
+.pwarn{background:#fef3c7;color:#78350f;border-radius:.6rem;padding:.4rem .6rem;font-size:.82rem;margin:-.2rem 0 .5rem}
+html[data-theme=dark] .pwarn{background:#4a3a12;color:#fde68a}
+.phist{border-top:1px solid var(--line,rgba(127,127,127,.25))}.phist .pr{display:flex;justify-content:space-between;align-items:baseline;gap:.6rem;padding:.45rem .2rem;border-bottom:1px solid var(--line,rgba(127,127,127,.25))}
+.phist .pr small{display:block;opacity:.7;font-size:.78rem}.phist .pu2{text-align:right;font-size:.9rem;white-space:nowrap}
 .openbar{display:flex;gap:.8rem;justify-content:space-between;align-items:center;width:100%;border:0;border-radius:.9rem;padding:.8rem 1rem;margin:0 0 .9rem;background:#fef3c7;color:#78350f;font:inherit;font-weight:700;text-align:left}.openbar span{font-weight:600;opacity:.8;white-space:nowrap}
 html[data-theme=dark] .openbar{background:#4a3a12;color:#fde68a}
 .soonpill{display:inline-block;background:#2747c7;color:#fff;border-radius:.4rem;padding:.05rem .45rem;font-weight:700;white-space:nowrap}
@@ -238,9 +246,10 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const fmtDate=d=>d?d.split('-').reverse().join('.'):'–';
 const fmtEur=p=>(p==null||p==='')?'–':Number(p).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const fmtNum=v=>(v==null||v==='')?'–':v;
-const APP_VERSION='1.47';
+const APP_VERSION='1.48';
 /* Versionshistorie: neue Versionen oben ergänzen */
 const VERSIONS=[
+ ['1.48','17.12.2026',['Preis pro kg, Liter oder Stück: auf der Artikelseite wählbar, die Historie zeigt ihn zu jedem Preis','Preishistorie schlanker, Preise lassen sich nicht mehr löschen','Neuer blauer Knopf auf der Artikelseite: direkt auf die Einkaufsliste']],
  ['1.47','17.12.2026',['Lagerort: Dreieck „MHD“ oben links bei Artikeln kurz vor MHD (gelb) oder mit abgelaufenem MHD (rot)']],
  ['1.46','16.12.2026',['Küchenscanner: Barcode scannen bucht ein Stück aus (Raspberry Pi Zero mit USB-Scanner)','Nicht zugeordnete Scans erscheinen auf der Startseite und lassen sich zuordnen, neu anlegen oder verwerfen']],
  ['1.45','16.12.2026',['Genau zur Hälfte zwischen Mindest- und Höchstbestand gefüllt zählt jetzt als grün']],
@@ -274,6 +283,12 @@ function parseAmount(m){if(!m)return null;const t=String(m).toLowerCase().replac
  const f={kg:['kg',1],kilo:['kg',1],g:['kg',.001],gr:['kg',.001],mg:['kg',.000001],l:['l',1],liter:['l',1],ltr:['l',1],ml:['l',.001],cl:['l',.01]}[u];
  return f?{dim:f[0],val:n*f[1]}:null;}
 const pcs=it=>(it&&it.pieces&&it.pieces.n>0)?it.pieces:null;
+/* Preis pro Einheit: der erfasste Preis gilt immer für die ganze Packung */
+const sing=l=>{l=String(l||'Stück');return /en$|ln$/.test(l)?l.slice(0,-1):/s$/.test(l)?l.slice(0,-1):l;};
+function priceUnitOf(it){if(it.priceUnit)return it.priceUnit;const a=parseAmount(it.menge);return a&&(a.dim==='kg'||a.dim==='l')?a.dim:'stk';}
+function unitPrice(it,p,u){u=u||priceUnitOf(it);if(p==null||isNaN(p))return null;const P=pcs(it);
+ if(u==='stk'){const n=P?P.n:(+it.perPack||1);return{v:p/n,lbl:P?sing(P.label):'Stück',ok:true};}
+ const a=parseAmount(it.menge);if(!a||a.dim!==u)return{ok:false};const amt=a.val*(P?P.n:1);if(!(amt>0))return{ok:false};return{v:p/amt,lbl:u==='kg'?'kg':'Liter',ok:true};}
 const unitOf=it=>pcs(it)?'stk':(it&&(it.unit==='kg'||it.unit==='l'))?it.unit:'stk';
 /* Bestandsanzeige: bei Einzelteilen z. B. "13 Rollen", sonst "3×" */
 const cntTxt=(it,q)=>{q=q==null?count(it):q;const p=pcs(it);return p?`${q}<small class="pl"> ${esc(p.label)}</small>`:`${q}×`;};
@@ -398,7 +413,7 @@ function topActions(full){const n=shopping().length,m=dueCount();
  const cart=`<button class="iconbtn" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`;
  if(!full)return `<div class="acts">${search}</div>`;
  return `<div class="acts">`+search+`<button class="iconbtn" data-act="mhdview" aria-label="MHD-Übersicht">${ICON.mhd}${m?`<span class="badge">${m}</span>`:''}</button>`+`<button class="iconbtn" data-act="stats" aria-label="Statistik">${ICON.stats}</button>`+`<button class="iconbtn" data-act="settings" aria-label="Einstellungen">${ICON.gear}</button>`+`<button class="iconbtn" data-act="help" aria-label="Anleitung">${ICON.help}</button></div>`;}
-const fabs=cam=>`<div class="fabbar${cam?' four':''}">${cam?`<button class="fab cam" data-act="scan" aria-label="Barcode fotografieren">${ICON.cam}</button>`:''}<button class="fab plus" data-act="plus" aria-label="Einbuchen">${ICON.plus}</button><button class="fab minus" data-act="minus" aria-label="Ausbuchen">${ICON.minus}</button>${cam?(()=>{const n=shopping().length;return `<button class="fab cart" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`;})():''}</div>`;
+const fabs=(cam,list)=>`<div class="fabbar${cam?' four':list?' three':''}">${list?`<button class="fab cam" data-act="tolistfab" aria-label="Auf die Einkaufsliste">${ICON.listadd}</button>`:''}${cam?`<button class="fab cam" data-act="scan" aria-label="Barcode fotografieren">${ICON.cam}</button>`:''}<button class="fab plus" data-act="plus" aria-label="Einbuchen">${ICON.plus}</button><button class="fab minus" data-act="minus" aria-label="Ausbuchen">${ICON.minus}</button>${cam?(()=>{const n=shopping().length;return `<button class="fab cart" data-act="cart" aria-label="Einkaufsliste">${ICON.cart}${n?`<span class="badge">${n}</span>`:''}</button>`;})():''}</div>`;
 
 /* ---------- Screen 1: Lagerorte ---------- */
 function vHome(){
@@ -439,7 +454,11 @@ function vItem(v){
  <div class="dhead"><div style="flex:1;min-width:0"><div class="dn">${esc(it.name)}</div><div class="dm">${esc(it.menge||'')}</div></div><div class="dc">${cntTxt(it,c)}</div></div>
  <div class="row"><span class="k">Kategorie</span><span class="v">${esc(it.cat||'–')}</span></div>
  <div class="row"><span class="k">EAN</span><span class="v">${esc(it.ean||'–')}</span></div>
- <div class="row"><span class="k">Preis</span><span class="v">${fmtEur(lp&&lp.p)}<br><button class="link" data-act="history">(Historie)</button></span></div>
+ ${(()=>{const u=priceUnitOf(it),P=pcs(it),up=lp?unitPrice(it,lp.p,u):null;
+  const needStk=u==='stk'&&!P;
+  return `<div class="row prow"><span class="k">Preis</span><span class="pu"><span class="seg mini3">${[['kg','kg'],['l','Liter'],['stk','Stück']].map(o=>`<button data-act="punit" data-val="${o[0]}" class="${u===o[0]?'on':''}">${o[1]}</button>`).join('')}</span>${needStk?`<input class="ppk" data-f="perpack" type="number" inputmode="numeric" min="1" value="${esc(it.perPack||'')}" placeholder="Stk." aria-label="Stück je Packung">`:''}</span><span class="v">${fmtEur(lp&&lp.p)}<br><button class="link" data-act="history">(Historie)</button></span></div>
+  ${lp&&up&&up.ok?`<div class="psub">= ${fmtEur(up.v)} pro ${esc(up.lbl)}${u==='stk'&&P?` <span class="muted">(${P.n} ${esc(P.label)} je Packung)</span>`:needStk&&!it.perPack?' <span class="muted">(Stück je Packung eintragen)</span>':''}</div>`:''}
+  ${u!=='stk'&&!(parseAmount(it.menge)&&parseAmount(it.menge).dim===u)?`<div class="pwarn">Für den Preis pro ${u==='kg'?'kg':'Liter'} fehlt der Inhalt${P?' eines Einzelteils':' der Packung'}, z. B. ${u==='kg'?'500 g':'0,5 l'}. Trag ihn unter „Bearbeiten“ bei „Menge“ ein.</div>`:''}`;})()}
  <div class="row"><span class="k">MHD</span><span class="v"><span class="mhd">${fmtDate(e)}</span>${nb?`<br><button class="link" data-act="batches">${nb>1?'(alle '+nb+' anzeigen)':'(Details)'}</button>`:''}</span></div>
  ${it.hadMhd||mhdGroups(it).some(g=>g.mhd)||it.shelf?`<div class="row" style="display:block"><span class="k">Haltbarkeit</span><div class="seg" style="margin-top:.4rem">${[['','Automatisch'],['fresh','Frisch'],['long','Haltbar']].map(o=>`<button data-act="shelf" data-val="${o[0]}" class="${(it.shelf||'')===o[0]?'on':''}">${o[1]}</button>`).join('')}</div><small class="muted" style="display:block;margin-top:.3rem">${it.shelf==='fresh'?'Hinweis 1 Tag vor Ablauf.':it.shelf==='long'?'Hinweis 2 Wochen vor Ablauf.':'Die App entscheidet nach der Haltbarkeit beim Einbuchen: bis 3 Monate frisch, sonst haltbar.'}</small></div>`:''}
  <div class="row"><span class="k">Kaufort</span><span class="v">${esc(st?st.name:'–')}</span></div>
@@ -462,7 +481,7 @@ function vItem(v){
  <button class="btn" data-act="edititem">Bearbeiten</button>
  <button class="btn" data-act="tolist">${S.extra[it.id]?'Auf der Einkaufsliste ('+S.extra[it.id]+'×)':'Auf die Einkaufsliste setzen'}</button>
  <button class="btn danger" data-act="delitem">Artikel löschen</button>
- </main>`+fabs();
+ </main>`+fabs(false,true);
 }
 /* ---------- Formular (Einbuchen / Bearbeiten / Einlagern) ---------- */
 function draftFrom(it,extra){return Object.assign({itemId:it?it.id:null,name:it?it.name:'',cat:it?it.cat||'':'',menge:it?it.menge||'':'',ean:it?it.ean||'':'',locationId:it?it.locationId:S.locations[0].id,storeId:it?(it.storeId||''):'',min:it&&it.min!=null?it.min:'',max:it&&it.max!=null?it.max:'',unit:unitOf(it),pmode:pcs(it)?'p':'w',pn:pcs(it)?pcs(it).n:'',plabel:pcs(it)?pcs(it).label:'',photo:it?it.photo:null,qty:1,price:'',mhd:''},extra||{});}
@@ -683,7 +702,7 @@ function vHelp(){
  <p>Verschiedene Packungsgrößen haben eigene Barcodes und sind deshalb eigene Artikel.</p>`)}
  ${sec('Ausbuchen (rotes Minus)',`<ul><li>Tippe auf das rote Minus und such den Artikel. Oder tippe auf die Kamera daneben und scanne den Barcode.</li><li>Wähle, wie viele du entnimmst, und tippe auf „Ausbuchen“.</li><li>Es wird immer zuerst die Packung mit dem frühesten MHD abgezogen.</li><li>Direkt danach kannst du unten mit „Rückgängig“ alles zurücknehmen.</li></ul>`)}
  ${sec('Ein Lagerort',`<p>Die Artikel erscheinen als Kacheln mit Foto, Name, Menge pro Packung und groß der Anzahl. Blasse Kacheln sind gerade nicht vorrätig. Ein Tipp auf eine Kachel öffnet die Artikelseite. Plus, Minus und Kamera buchen hier direkt in diesen Lagerort.</p>`)}
- ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis (Historie):</b> zeigt alle bisher erfassten Preise mit Datum und Laden.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li><b>Ausbuchen in:</b> Normalerweise buchst du den ganzen Artikel aus, zum Beispiel eine Dose. Stellst du „Einzelteilen“ ein und trägst den Inhalt ein, etwa 10 Rollen je Packung, buchst du weiter ganze Packungen ein, aber einzelne Rollen aus. Bestand, Mindest- und Höchstbestand zählen dann in Rollen, und auf die Einkaufsliste kommen passend viele Packungen. Beim Umstellen erinnert dich die App, Mindest- und Höchstmenge anzupassen.</li><li><b>Kategorie:</b> zum Beispiel „Nudeln“. Beim Scannen holt die App sie, wenn möglich, automatisch aus Open Food Facts. Bei vorhandenen Artikeln mit Barcode tippst du beim Bearbeiten auf „Abrufen“. Du kannst sie jederzeit selbst eintragen oder ändern. Suche und Statistik finden Artikel auch über ihre Kategorie, „Nudeln“ zeigt also auch Fusilli von Panzani.</li><li><b>Foto:</b> Nach dem Fotografieren erkennt die App den Artikel und schlägt einen Ausschnitt ohne Hintergrund vor. Passt der Rahmen nicht, verschiebst du die Ecken. „Ganzes Foto“ übernimmt das Bild ungeschnitten.</li><li><b>Buchungsverlauf:</b> zeigt jede Ein- und Ausbuchung dieses Artikels mit Datum und Uhrzeit.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
+ ${sec('Die Artikelseite',`<ul><li>Oben stehen Name, Menge pro Packung und groß die Anzahl.</li><li><b>Preis:</b> Daneben wählst du kg, Liter oder Stück. Darunter steht der Preis pro Einheit, und die Historie zeigt ihn zu jedem Preis. Den Preis gibst du immer für die ganze Packung ein. Bei Stück zählen die Einzelteile je Packung oder die Zahl im kleinen Feld daneben. Fehlt für kg oder Liter der Inhalt, steht darunter ein gelber Hinweis. Erfasste Preise lassen sich nicht löschen.</li><li><b>Blauer Knopf unten links:</b> setzt den Artikel direkt auf die Einkaufsliste, du wählst nur die Anzahl.</li><li><b>MHD (Details):</b> zeigt das MHD jedes einzelnen Einkaufs. Dort kannst du Daten ändern oder nachtragen.</li><li><b>Mindest- und Höchstbestand:</b> Fällt der Bestand auf den Mindestbestand, kommt der Artikel auf die Einkaufsliste, aufgefüllt bis zum Höchstbestand. Die Einheit kann Stück, kg oder Liter sein. Bei kg oder Liter rechnet die App über die Menge pro Packung um, zum Beispiel „500 g“.</li><li><b>Verknüpfte Artikel:</b> Hier kannst du andere Artikel anhängen, deren Bestand mitzählen soll, zum Beispiel Nudeln aus einem Sonderangebot. Erst wenn alles zusammen unter den Mindestbestand fällt, wird nachgekauft.</li><li><b>Ausbuchen in:</b> Normalerweise buchst du den ganzen Artikel aus, zum Beispiel eine Dose. Stellst du „Einzelteilen“ ein und trägst den Inhalt ein, etwa 10 Rollen je Packung, buchst du weiter ganze Packungen ein, aber einzelne Rollen aus. Bestand, Mindest- und Höchstbestand zählen dann in Rollen, und auf die Einkaufsliste kommen passend viele Packungen. Beim Umstellen erinnert dich die App, Mindest- und Höchstmenge anzupassen.</li><li><b>Kategorie:</b> zum Beispiel „Nudeln“. Beim Scannen holt die App sie, wenn möglich, automatisch aus Open Food Facts. Bei vorhandenen Artikeln mit Barcode tippst du beim Bearbeiten auf „Abrufen“. Du kannst sie jederzeit selbst eintragen oder ändern. Suche und Statistik finden Artikel auch über ihre Kategorie, „Nudeln“ zeigt also auch Fusilli von Panzani.</li><li><b>Foto:</b> Nach dem Fotografieren erkennt die App den Artikel und schlägt einen Ausschnitt ohne Hintergrund vor. Passt der Rahmen nicht, verschiebst du die Ecken. „Ganzes Foto“ übernimmt das Bild ungeschnitten.</li><li><b>Buchungsverlauf:</b> zeigt jede Ein- und Ausbuchung dieses Artikels mit Datum und Uhrzeit.</li><li>Darunter kannst du den Artikel bearbeiten, von Hand auf die Einkaufsliste setzen oder löschen.</li></ul>`)}
  ${sec('Die Einkaufsliste',`<ul><li>Die Anzahl rechts kannst du antippen und selbst ändern, z. B. wenn etwas im Angebot ist. „Vorschlag nehmen“ stellt den Wert der App wieder her.</li><li><b>Jetzt einlagern</b> öffnet die Kamera. Scanne nacheinander, was du ausgepackt hast. Die App schlägt die Anzahl von der Liste vor, du ergänzt nur noch das MHD. Artikel ohne Barcode wählst du über „Aus Liste“.</li><li>Die Liste ist nach Läden sortiert. Es erscheinen nur Läden, für die gerade etwas draufsteht. Artikel ohne Laden stehen unter „Sonstiges“.</li><li>Über den Button oben rechts setzt du etwas direkt auf die Liste, auch Artikel, die du noch nicht im Vorrat hast.</li><li><b>Im Laden:</b> Tippe einen Artikel an, wenn er im Wagen liegt. Er wird grün. Ein zweiter Tipp nimmt ihn wieder raus.</li><li><b>Zu Hause:</b> Tippe unten auf „Einkauf einlagern“. Die App geht die grünen Artikel nacheinander durch. Du kannst Preis und MHD ergänzen und mit „Übernehmen“ einbuchen oder einen Artikel überspringen.</li></ul>`)}
  ${sec('Lagerorte',`<ul><li>Im Standardsortiment (mit Mindest-/Höchstbestand) steht oben, was fehlt. Bei Artikeln ohne festen Bestand ist es umgekehrt: Wovon du am meisten hast, steht oben, leere Artikel ganz unten.</li><li>Das Dreieck <b>„MHD“ oben links</b> zeigt das Mindesthaltbarkeitsdatum: <b style="color:#ca8a04">gelb</b> = läuft bald ab, <b style="color:#dc2626">rot</b> = abgelaufen. Es kommt unabhängig vom Bestand dazu.</li><li>Rahmen und Dreieck unten rechts zeigen den Bestand: <b style="color:#dc2626">rot</b> = Mindestbestand erreicht oder auf der Einkaufsliste, <b style="color:#ca8a04">gelb</b> = über dem Mindestbestand, aber noch nicht zur Hälfte gefüllt, <b style="color:#16a34a">grün</b> = mindestens zur Hälfte zwischen Mindest- und Höchstbestand gefüllt bis voll. Artikel ohne festen Bestand haben nur einen roten Rahmen, wenn sie leer sind.</li></ul>`)}
  ${sec('Die MHD-Übersicht',`<ul><li>Ganz oben stehen <b>abgelaufene</b> Artikel, danach frische, dann haltbare.</li><li>Ob ein Artikel als frisch oder haltbar gilt, kannst du auf der Artikelseite unter <b>Haltbarkeit</b> selbst festlegen. Verknüpfte Packungsgrößen übernehmen die Einstellung.</li><li>Alle Artikel nach MHD sortiert, in drei Gruppen: <b>frische Artikel</b>, die beim Einbuchen höchstens 3 Monate haltbar sind, <b>haltbare Artikel</b> mit längerer Haltbarkeit und <b>Artikel ohne MHD</b>.</li><li><b>Gelb</b> heißt: läuft bald ab. Bei frischen Artikeln einen Tag vorher, bei haltbaren zwei Wochen vorher. <b>Rot</b> heißt: abgelaufen.</li><li>Beim Öffnen der App erscheint ein Hinweis, wenn etwas bald abläuft.</li><li>Ein Tipp auf eine Zeile öffnet den Artikel.</li></ul>`)}
@@ -1074,9 +1093,9 @@ function assignScan(o){
 function openHistory(id){
  const it=item(id);const sh=openSheet('');
  const draw=()=>{const ps=it.prices.map((p,i)=>Object.assign({i},p)).reverse();
-  sh.innerHTML=`<h2>Preis-Historie</h2><p class="muted">${esc(it.name)}${it.menge?' · '+esc(it.menge):''}</p>${ps.length?`<div class="list">${ps.map(p=>`<div class="li"><span class="t"><b>${fmtEur(p.p)}</b><small>${fmtDate(p.date)}${storeLabel(p)?' · '+esc(storeLabel(p)):''}</small></span><button class="mini" data-i="${p.i}" aria-label="Eintrag löschen">✕</button></div>`).join('')}</div>`:'<div class="empty">Noch keine Preise erfasst.<br>Den Preis trägst du beim Einbuchen ein.</div>'}<button class="btn" data-x="close">Schließen</button>`;};
+  const u=priceUnitOf(it);sh.innerHTML=`<h2>Preis-Historie</h2><p class="muted">${esc(it.name)}${it.menge?' · '+esc(it.menge):''}</p>${ps.length?`<div class="phist">${ps.map(p=>{const up=unitPrice(it,p.p,u);return `<div class="pr"><span><b>${fmtEur(p.p)}</b><small>${fmtDate(p.date)}${storeLabel(p)?' · '+esc(storeLabel(p)):''}</small></span><span class="pu2">${up&&up.ok?fmtEur(up.v)+' / '+esc(up.lbl):'<span class="muted">–</span>'}</span></div>`;}).join('')}</div>`:'<div class="empty">Noch keine Preise erfasst.<br>Den Preis trägst du beim Einbuchen ein.</div>'}<button class="btn" data-x="close">Schließen</button>`;};
  draw();
- sh.onclick=e=>{if(e.target.closest('[data-x=close]')){closeSheet();return;}const b=e.target.closest('[data-i]');if(b){const before=snap();it.prices.splice(+b.dataset.i,1);persist();draw();render();showToast('Preis gelöscht',()=>{restore(before);closeSheet();});}};
+ sh.onclick=e=>{if(e.target.closest('[data-x=close]'))closeSheet();};
 }
 function openBatches(id){
  const it=item(id);const sh=openSheet('');
@@ -1306,6 +1325,8 @@ $('#app').addEventListener('click',e=>{
   case 'settings':go({v:'settings'});break;
   case 'openloc':go({v:'loc',id});break;
   case 'openitem':go({v:'item',id});break;
+  case 'punit':{const it=item(cur().id);if(it){it.priceUnit=b.dataset.val;persist();render();}break;}
+  case 'tolistfab':openToList(cur().id);break;
   case 'openscans':go({v:'openscans'});break;
   case 'osdrop':{const i=S.openScans.findIndex(x=>x.id===id);if(i>=0){const before=snap();S.openScans.splice(i,1);persist();render();showToast('Scan verworfen',()=>restore(before));}break;}
   case 'osnew':{const o=S.openScans.find(x=>x.id===id);if(o){S.openScans=S.openScans.filter(x=>x.id!==id);persist();handleScan({},o.ean);}break;}
@@ -1415,6 +1436,7 @@ async function pushUI(){
 }
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(!e.data)return;if(e.data.open==='mhd')go({v:'mhd'});else if(e.data.open==='angebote'){go({v:'angebote'});loadOffers().then(render);}});
 /* ---------- Angebote (vom Pi, Quelle Marktguru) ---------- */
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.f==='perpack'){const v=cur();if(v.v!=='item')return;const it=item(v.id);const n=parseInt(e.target.value,10);if(n>0)it.perPack=n;else delete it.perPack;persist();render();}});
 document.addEventListener('change',async e=>{if(e.target.id!=='offPlz')return;const v=e.target.value.replace(/\D/g,'');if(v&&v.length!==5){showToast('Bitte eine fünfstellige Postleitzahl eingeben');return;}
  try{await postJ('api/angebote/settings',{plz:v});if(OFF)OFF.plz=v;showToast(v?'Postleitzahl gespeichert. Tipp auf „Angebote ansehen → Jetzt suchen“ für einen ersten Test.':'Postleitzahl gelöscht',null,6000);}catch(x){showToast('Konnte die Postleitzahl nicht speichern');}});
 let OFF=null;
